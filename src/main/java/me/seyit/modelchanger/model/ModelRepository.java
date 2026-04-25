@@ -31,7 +31,7 @@ public final class ModelRepository {
         Path path = selectedModelPath.get();
         Identifier modelId = Identifier.of(ModelChanger.MOD_ID, "local/" + sanitize(path.getFileName().toString()));
         try {
-            model = new GltfModelLoader().load(modelId, Files.readAllBytes(path), path.getParent(), config.ignoreMaterialAlpha, config.forceDoubleSided);
+            model = new GltfModelLoader().load(modelId, Files.readAllBytes(path), path.getParent(), true, true);
             ModelChanger.LOGGER.info("Loaded local player model: {}", path);
         } catch (Exception exception) {
             lastError = exception;

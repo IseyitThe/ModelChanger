@@ -161,7 +161,7 @@ public final class ExternalModel implements AutoCloseable {
         }
 
         ModelAnimation idle = findIdleAnimation();
-        return idle != null ? idle : animations.getFirst();
+        return idle;
     }
 
     private ModelAnimation findAttackAnimation() {
@@ -199,8 +199,7 @@ public final class ExternalModel implements AutoCloseable {
             return primary;
         }
 
-        ModelAnimation fallback = running ? findWalkAnimation() : findRunAnimation();
-        return fallback != null ? fallback : findNonIdleAnimation();
+        return running ? findWalkAnimation() : findRunAnimation();
     }
 
     private ModelAnimation findIdleAnimation() {
@@ -227,15 +226,6 @@ public final class ExternalModel implements AutoCloseable {
     private ModelAnimation findAnimationWithAnyFromBoth(String[] firstKeywords, String[] secondKeywords) {
         for (ModelAnimation animation : animations) {
             if (containsAnyKeyword(animation, firstKeywords) && containsAnyKeyword(animation, secondKeywords)) {
-                return animation;
-            }
-        }
-        return null;
-    }
-
-    private ModelAnimation findNonIdleAnimation() {
-        for (ModelAnimation animation : animations) {
-            if (!containsAnyKeyword(animation, "idle", "idling", "stand", "standing", "breath", "breathing")) {
                 return animation;
             }
         }

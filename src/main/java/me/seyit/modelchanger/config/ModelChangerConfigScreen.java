@@ -1,10 +1,16 @@
 package me.seyit.modelchanger.config;
 
 import me.seyit.modelchanger.ModelChangerClient;
+import me.seyit.modelchanger.mixin.client.DrawContextAccessor;
+import me.seyit.modelchanger.model.AnimationContext;
+import me.seyit.modelchanger.model.ExternalModel;
 import me.seyit.modelchanger.model.ModelDirectory;
+import me.seyit.modelchanger.model.ModelBounds;
+import me.seyit.modelchanger.render.gui.ModelPreviewGuiElementRenderState;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import me.shedaniel.clothconfig2.gui.entries.DropdownBoxEntry;
 import me.shedaniel.clothconfig2.gui.entries.TooltipListEntry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -29,6 +35,9 @@ public final class ModelChangerConfigScreen {
 
         ModelChangerConfig config = ModelChangerClient.config();
         ModelTransformConfig transform = config.transform;
+        if (config.enabled && !config.selectedModel.isBlank() && !ModelChangerClient.repository().hasModel()) {
+            ModelChangerClient.reloadSelectedModel();
+        }
         ConfigBuilder builder = ConfigBuilder.create()
             .setParentScreen(parent)
             .setTitle(Text.literal("ModelChanger"))
@@ -52,14 +61,6 @@ public final class ModelChangerConfigScreen {
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.enabled = value)
             .build());
-        general.addEntry(entries.startBooleanToggle(Text.literal("Ignore Material Alpha"), config.ignoreMaterialAlpha)
-            .setDefaultValue(true)
-            .setSaveConsumer(value -> config.ignoreMaterialAlpha = value)
-            .build());
-        general.addEntry(entries.startBooleanToggle(Text.literal("Force Double Sided"), config.forceDoubleSided)
-            .setDefaultValue(true)
-            .setSaveConsumer(value -> config.forceDoubleSided = value)
-            .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Auto Scale To Player"), config.autoScaleToPlayer)
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.autoScaleToPlayer = value)
@@ -68,11 +69,13 @@ public final class ModelChangerConfigScreen {
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.allowAnimations = value)
             .build());
-        general.addEntry(entries.startStringDropdownMenu(Text.literal("Model"), selected, ModelChangerConfigScreen::modelName)
+        DropdownBoxEntry<String> modelEntry = entries.startStringDropdownMenu(Text.literal("Model"), selected, ModelChangerConfigScreen::modelName)
             .setSelections(models)
             .setDefaultValue("")
             .setSaveConsumer(value -> config.selectedModel = value == null ? "" : value)
-            .build());
+            .build();
+        general.addEntry(modelEntry);
+        general.addEntry(new ModelPreviewEntry(config, modelEntry));
 
         ConfigCategory transformCategory = builder.getOrCreateCategory(Text.literal("Transform"));
         transformCategory.addEntry(entries.startFloatField(Text.literal("Scale"), transform.scale)
@@ -130,7 +133,7 @@ public final class ModelChangerConfigScreen {
             int buttonY = y + (entryHeight - BUTTON_HEIGHT) / 2;
             int textY = y + (entryHeight - textRenderer.fontHeight) / 2;
             int textWidth = Math.max(0, entryWidth - BUTTON_WIDTH - 10);
-            String label = shorten(textRenderer, "Folder: " + ModelDirectory.path(), textWidth);
+            String label = shortenText(textRenderer, "Models Folder: " + ModelDirectory.path(), textWidth);
 
             context.drawTextWithShadow(textRenderer, label, x, textY, 0xFFFFFF);
             openButton.setDimensionsAndPosition(BUTTON_WIDTH, BUTTON_HEIGHT, buttonX, buttonY);
@@ -162,12 +165,121 @@ public final class ModelChangerConfigScreen {
             return List.of(openButton);
         }
 
-        private static String shorten(TextRenderer textRenderer, String value, int width) {
-            if (textRenderer.getWidth(value) <= width) {
-                return value;
-            }
-            String suffix = "...";
-            return textRenderer.trimToWidth(value, Math.max(0, width - textRenderer.getWidth(suffix))) + suffix;
+    }
+
+    private static final class ModelPreviewEntry extends TooltipListEntry<Object> {
+        private static final int HEIGHT = 150;
+        private final ModelChangerConfig config;
+        private final DropdownBoxEntry<String> modelEntry;
+        private String loadedSelection;
+
+        private ModelPreviewEntry(ModelChangerConfig config, DropdownBoxEntry<String> modelEntry) {
+            super(Text.literal("Preview"), Optional::empty);
+            this.config = config;
+            this.modelEntry = modelEntry;
+            this.loadedSelection = config.selectedModel;
         }
+
+        @Override
+        public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+            TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+            int titleY = y + 4;
+            int panelY = y + 18;
+            int panelHeight = entryHeight - 22;
+            int panelBottom = panelY + panelHeight;
+
+            context.drawTextWithShadow(textRenderer, "Selected Model Preview", x, titleY, 0xFFFFFF);
+            context.fill(x, panelY, x + entryWidth, panelBottom, 0x66000000);
+            context.drawStrokedRectangle(x, panelY, entryWidth, panelHeight, 0x80FFFFFF);
+
+            if (!config.enabled) {
+                drawCentered(context, textRenderer, "Enable the mod to preview the model.", x, panelY, entryWidth, panelHeight);
+                return;
+            }
+            String selectedModel = selectedModel();
+            if (selectedModel.isBlank()) {
+                drawCentered(context, textRenderer, "Select a .glb model to preview.", x, panelY, entryWidth, panelHeight);
+                return;
+            }
+            reloadIfSelectionChanged(selectedModel);
+            if (!ModelChangerClient.repository().hasModel()) {
+                Exception error = ModelChangerClient.repository().lastError();
+                String message = error == null ? "Save settings to load the selected model." : "Model failed to load: " + error.getMessage();
+                drawCentered(context, textRenderer, shortenText(textRenderer, message, Math.max(0, entryWidth - 16)), x, panelY, entryWidth, panelHeight);
+                return;
+            }
+
+            ExternalModel model = ModelChangerClient.repository().model();
+            int previewSize = Math.max(48, Math.min(entryWidth - 12, panelHeight - 10));
+            int previewX = x + (entryWidth - previewSize) / 2;
+            int previewY = panelY + (panelHeight - previewSize) / 2;
+            float scale = previewScale(model.bounds(), previewSize);
+            float rotation = (System.currentTimeMillis() % 10000L) * 0.036F;
+            AnimationContext animationContext = new AnimationContext((System.currentTimeMillis() % 1000000L) / 50.0F, 0.0F, false, false, false, false, false, false, config.allowAnimations);
+
+            ((DrawContextAccessor) context).modelchanger$getState().addSpecialElement(new ModelPreviewGuiElementRenderState(model, animationContext, rotation, previewX, previewY, previewX + previewSize, previewY + previewSize, scale, null));
+        }
+
+        @Override
+        public int getItemHeight() {
+            return HEIGHT;
+        }
+
+        @Override
+        public Object getValue() {
+            return selectedModel();
+        }
+
+        @Override
+        public Optional<Object> getDefaultValue() {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<? extends Element> children() {
+            return List.of();
+        }
+
+        @Override
+        public List<? extends Selectable> narratables() {
+            return List.of();
+        }
+
+        private static void drawCentered(DrawContext context, TextRenderer textRenderer, String text, int x, int y, int width, int height) {
+            context.drawCenteredTextWithShadow(textRenderer, text, x + width / 2, y + (height - textRenderer.fontHeight) / 2, 0xA0A0A0);
+        }
+
+        private String selectedModel() {
+            String value = modelEntry.getValue();
+            return value == null ? "" : value;
+        }
+
+        private void reloadIfSelectionChanged(String selectedModel) {
+            if (selectedModel.equals(loadedSelection)) {
+                return;
+            }
+            loadedSelection = selectedModel;
+            config.selectedModel = selectedModel;
+            ModelChangerClient.reloadSelectedModel();
+        }
+
+        private static float previewScale(ModelBounds bounds, int size) {
+            float width = bounds.maxX() - bounds.minX();
+            float height = bounds.maxY() - bounds.minY();
+            float depth = bounds.maxZ() - bounds.minZ();
+            float dimension = Math.max(height, Math.max(width, depth));
+            if (dimension <= 1.0E-5F) {
+                return 1.0F;
+            }
+            return size * 0.7F / dimension;
+        }
+    }
+
+    private static String shortenText(TextRenderer textRenderer, String value, int width) {
+        if (textRenderer.getWidth(value) <= width) {
+            return value;
+        }
+        String suffix = "...";
+        return textRenderer.trimToWidth(value, Math.max(0, width - textRenderer.getWidth(suffix))) + suffix;
     }
 }

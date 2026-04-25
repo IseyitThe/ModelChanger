@@ -21,8 +21,6 @@ public final class ModelChangerConfig {
 
     public boolean enabled = true;
     public String selectedModel = "";
-    public boolean ignoreMaterialAlpha = true;
-    public boolean forceDoubleSided = true;
     public boolean autoScaleToPlayer = true;
     public boolean allowAnimations = true;
     public ModelTransformConfig transform = new ModelTransformConfig();
@@ -65,12 +63,6 @@ public final class ModelChangerConfig {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
             ModelChangerConfig config = GSON.fromJson(root, ModelChangerConfig.class);
             config = normalize(config == null ? new ModelChangerConfig() : config);
-            if (!root.has("ignoreMaterialAlpha")) {
-                config.ignoreMaterialAlpha = true;
-            }
-            if (!root.has("forceDoubleSided")) {
-                config.forceDoubleSided = true;
-            }
             if (!root.has("autoScaleToPlayer")) {
                 config.autoScaleToPlayer = true;
             }
@@ -97,8 +89,6 @@ public final class ModelChangerConfig {
     private void copyFrom(ModelChangerConfig config) {
         enabled = config.enabled;
         selectedModel = config.selectedModel;
-        ignoreMaterialAlpha = config.ignoreMaterialAlpha;
-        forceDoubleSided = config.forceDoubleSided;
         autoScaleToPlayer = config.autoScaleToPlayer;
         allowAnimations = config.allowAnimations;
         transform = config.transform;

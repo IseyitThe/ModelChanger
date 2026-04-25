@@ -39,4 +39,8 @@ public final class ModelChangerClient implements ClientModInitializer {
     public static ModelChangerConfig config() {
         return config;
     }
+
+    public static ModelRepository repository() {
+        return repository;
+    }
 }
