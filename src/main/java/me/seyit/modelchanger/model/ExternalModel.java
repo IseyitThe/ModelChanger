@@ -90,7 +90,7 @@ public final class ExternalModel implements AutoCloseable {
     }
 
     private ModelAnimation selectAnimation(AnimationContext context) {
-        if (animations.isEmpty()) {
+        if (!context.animationsAllowed() || animations.isEmpty()) {
             return null;
         }
 

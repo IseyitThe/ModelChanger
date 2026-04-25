@@ -8,7 +8,8 @@ public record AnimationContext(
     boolean handSwinging,
     boolean usingItem,
     boolean swimming,
-    boolean gliding
+    boolean gliding,
+    boolean animationsAllowed
 ) {
     public boolean moving() {
         return movementAmount > 0.03F;

@@ -24,6 +24,7 @@ public final class ModelChangerConfig {
     public boolean ignoreMaterialAlpha = true;
     public boolean forceDoubleSided = true;
     public boolean autoScaleToPlayer = true;
+    public boolean allowAnimations = true;
     public ModelTransformConfig transform = new ModelTransformConfig();
 
     public static ModelChangerConfig load() {
@@ -73,6 +74,9 @@ public final class ModelChangerConfig {
             if (!root.has("autoScaleToPlayer")) {
                 config.autoScaleToPlayer = true;
             }
+            if (!root.has("allowAnimations")) {
+                config.allowAnimations = true;
+            }
             return config;
         } catch (Exception exception) {
             ModelChanger.LOGGER.error("Failed to read ModelChanger config", exception);
@@ -96,6 +100,7 @@ public final class ModelChangerConfig {
         ignoreMaterialAlpha = config.ignoreMaterialAlpha;
         forceDoubleSided = config.forceDoubleSided;
         autoScaleToPlayer = config.autoScaleToPlayer;
+        allowAnimations = config.allowAnimations;
         transform = config.transform;
     }
 }

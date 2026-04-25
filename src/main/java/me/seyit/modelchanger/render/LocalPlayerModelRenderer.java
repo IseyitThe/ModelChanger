@@ -12,6 +12,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 public final class LocalPlayerModelRenderer {
+    private static final float PLAYER_MODEL_HEIGHT = 1.8F;
     private final ModelRepository repository;
     private final ModelChangerConfig config;
     private final MeshRenderer meshRenderer = new MeshRenderer();
@@ -33,7 +34,7 @@ public final class LocalPlayerModelRenderer {
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(transform.rotationX));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(transform.rotationY));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(transform.rotationZ));
-        float autoScale = config.autoScaleToPlayer ? model.bounds().scaleToHeight(state.height <= 0.0F ? 1.8F : state.height) : 1.0F;
+        float autoScale = config.autoScaleToPlayer ? model.bounds().scaleToHeight(PLAYER_MODEL_HEIGHT) : 1.0F;
         float scale = transform.scale * autoScale;
         matrices.scale(scale, scale, scale);
         if (config.autoScaleToPlayer) {
@@ -57,7 +58,8 @@ public final class LocalPlayerModelRenderer {
             handSwinging,
             state.isUsingItem,
             state.isSwimming,
-            state.isGliding
+            state.isGliding,
+            config.allowAnimations
         );
     }
 }

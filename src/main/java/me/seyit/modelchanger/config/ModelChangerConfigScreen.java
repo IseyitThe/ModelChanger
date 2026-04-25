@@ -1,12 +1,15 @@
 package me.seyit.modelchanger.config;
 
 import me.seyit.modelchanger.ModelChangerClient;
+import me.seyit.modelchanger.mixin.client.ScreenAccessor;
 import me.seyit.modelchanger.model.ModelDirectory;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +26,7 @@ public final class ModelChangerConfigScreen {
         ConfigBuilder builder = ConfigBuilder.create()
             .setParentScreen(parent)
             .setTitle(Text.literal("ModelChanger"))
+            .setAfterInitConsumer(ModelChangerConfigScreen::addOpenFolderButton)
             .setSavingRunnable(() -> {
                 config.save();
                 ModelChangerClient.reloadSelectedModel();
@@ -54,6 +58,10 @@ public final class ModelChangerConfigScreen {
         general.addEntry(entries.startBooleanToggle(Text.literal("Auto Scale To Player"), config.autoScaleToPlayer)
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.autoScaleToPlayer = value)
+            .build());
+        general.addEntry(entries.startBooleanToggle(Text.literal("Allow Animations"), config.allowAnimations)
+            .setDefaultValue(true)
+            .setSaveConsumer(value -> config.allowAnimations = value)
             .build());
         general.addEntry(entries.startSelector(Text.literal("Model"), models.toArray(String[]::new), selected)
             .setDefaultValue("")
@@ -93,5 +101,12 @@ public final class ModelChangerConfigScreen {
             .build());
 
         return builder.build();
+    }
+
+    private static void addOpenFolderButton(Screen screen) {
+        ButtonWidget button = ButtonWidget.builder(Text.literal("Open Folder"), widget -> Util.getOperatingSystem().open(ModelDirectory.path()))
+            .dimensions(screen.width - 130, 8, 120, 20)
+            .build();
+        ((ScreenAccessor) screen).modelchanger$addDrawableChild(button);
     }
 }
