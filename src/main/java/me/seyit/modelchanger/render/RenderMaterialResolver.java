@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import me.seyit.modelchanger.ModelChanger;
 import me.seyit.modelchanger.model.Material;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
+import net.minecraft.client.render.RenderPhase;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.util.Identifier;
@@ -39,17 +39,20 @@ public final class RenderMaterialResolver {
 
     private static RenderLayer createLayer(Key key) {
         RenderPipeline pipeline = key.translucent ? TRANSLUCENT_TRIANGLES : OPAQUE_TRIANGLES;
-        RenderSetup.Builder setup = RenderSetup.builder(pipeline)
-            .texture("Sampler0", key.texture)
-            .useLightmap()
-            .useOverlay()
-            .expectedBufferSize(786432);
+        RenderLayer.MultiPhaseParameters phases = RenderLayer.MultiPhaseParameters.builder()
+            .texture(new RenderPhase.Texture(key.texture, false))
+            .lightmap(new RenderPhase.Lightmap(true))
+            .overlay(new RenderPhase.Overlay(true))
+            .build(false);
 
-        if (key.translucent) {
-            setup.translucent();
-        }
-
-        return RenderLayer.of(key.translucent ? "modelchanger_triangles_translucent" : "modelchanger_triangles", setup.build());
+        return new RenderLayer.MultiPhase(
+            key.translucent ? "modelchanger_triangles_translucent" : "modelchanger_triangles",
+            786432,
+            false,
+            key.translucent,
+            pipeline,
+            phases
+        );
     }
 
     private record Key(Identifier texture, boolean translucent) {

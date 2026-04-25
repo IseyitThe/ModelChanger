@@ -23,6 +23,7 @@
   "mixins": [
     "modelchanger.mixins.json"
   ],
+  "accessWidener": "modelchanger.accesswidener",
   "depends": {
     "fabricloader": "*",
     "fabric-api": "*",
