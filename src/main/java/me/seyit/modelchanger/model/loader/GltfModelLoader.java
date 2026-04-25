@@ -4,10 +4,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import me.seyit.modelchanger.model.AnimationChannel;
 import me.seyit.modelchanger.model.ExternalModel;
 import me.seyit.modelchanger.model.Material;
 import me.seyit.modelchanger.model.Material.AlphaMode;
 import me.seyit.modelchanger.model.MeshPart;
+import me.seyit.modelchanger.model.ModelAnimation;
+import me.seyit.modelchanger.model.ModelNode;
+import me.seyit.modelchanger.model.ModelSkin;
 import net.minecraft.client.texture.TextureManager;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
@@ -20,6 +24,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public final class GltfModelLoader {
@@ -43,6 +48,9 @@ public final class GltfModelLoader {
         List<Material> materials = loadMaterials(root, textureLoader, dynamicTextures, ignoreMaterialAlpha, forceDoubleSided);
         List<MeshPart> parts = new ArrayList<>();
         ByteBuffer binaryBuffer = chunks.binary() == null ? null : ByteBuffer.wrap(chunks.binary()).order(ByteOrder.LITTLE_ENDIAN);
+        List<ModelNode> modelNodes = loadNodes(root);
+        List<ModelSkin> skins = loadSkins(root, binaryBuffer);
+        List<ModelAnimation> animations = loadAnimations(root, binaryBuffer);
 
         JsonArray scenes = root.getAsJsonArray("scenes");
         JsonArray nodes = root.getAsJsonArray("nodes");
@@ -51,8 +59,9 @@ public final class GltfModelLoader {
             JsonObject scene = scenes.get(sceneIndex).getAsJsonObject();
             JsonArray sceneNodes = scene.getAsJsonArray("nodes");
             if (sceneNodes != null) {
+                boolean[] visited = new boolean[nodes.size()];
                 for (JsonElement element : sceneNodes) {
-                    loadNode(root, binaryBuffer, element.getAsInt(), new Matrix4f(), materials, parts);
+                    loadNode(root, binaryBuffer, element.getAsInt(), materials, parts, visited);
                 }
             }
         }
@@ -65,7 +74,7 @@ public final class GltfModelLoader {
             throw new IOException("GLB does not contain renderable triangle meshes");
         }
 
-        return new ExternalModel(parts, dynamicTextures);
+        return new ExternalModel(parts, modelNodes, skins, animations, dynamicTextures);
     }
 
     private GlbChunks readChunks(byte[] data) throws IOException {
@@ -114,7 +123,7 @@ public final class GltfModelLoader {
     private List<Material> loadMaterials(JsonObject root, GltfTextureLoader textureLoader, List<Identifier> dynamicTextures, boolean ignoreMaterialAlpha, boolean forceDoubleSided) throws IOException {
         JsonArray materialArray = root.getAsJsonArray("materials");
         if (materialArray == null || materialArray.isEmpty()) {
-            return List.of(Material.DEFAULT);
+            return List.of(new Material(textureLoader.whiteTexture(dynamicTextures), -1, AlphaMode.OPAQUE, true));
         }
 
         List<Material> materials = new ArrayList<>();
@@ -122,7 +131,7 @@ public final class GltfModelLoader {
             JsonObject material = element.getAsJsonObject();
             JsonObject pbr = material.has("pbrMetallicRoughness") ? material.getAsJsonObject("pbrMetallicRoughness") : null;
             int color = readColor(pbr == null ? null : pbr.getAsJsonArray("baseColorFactor"));
-            Identifier texture = pbr == null ? TextureManager.MISSING_IDENTIFIER : textureLoader.texture(pbr.getAsJsonObject("baseColorTexture"), dynamicTextures);
+            Identifier texture = pbr == null || !pbr.has("baseColorTexture") ? textureLoader.whiteTexture(dynamicTextures) : textureLoader.texture(pbr.getAsJsonObject("baseColorTexture"), dynamicTextures);
             AlphaMode alphaMode = ignoreMaterialAlpha ? AlphaMode.OPAQUE : readAlphaMode(material);
             int finalColor = ignoreMaterialAlpha ? 0xFF000000 | color & 0x00FFFFFF : color;
             boolean doubleSided = forceDoubleSided || getBoolean(material, "doubleSided", false);
@@ -143,6 +152,159 @@ public final class GltfModelLoader {
         };
     }
 
+    private List<ModelNode> loadNodes(JsonObject root) {
+        JsonArray nodes = root.getAsJsonArray("nodes");
+        if (nodes == null || nodes.isEmpty()) {
+            return List.of();
+        }
+
+        int[] parents = new int[nodes.size()];
+        Arrays.fill(parents, -1);
+        for (int i = 0; i < nodes.size(); i++) {
+            JsonObject node = nodes.get(i).getAsJsonObject();
+            JsonArray children = node.getAsJsonArray("children");
+            if (children == null) {
+                continue;
+            }
+            for (JsonElement child : children) {
+                int childIndex = child.getAsInt();
+                if (childIndex >= 0 && childIndex < parents.length) {
+                    parents[childIndex] = i;
+                }
+            }
+        }
+
+        List<ModelNode> result = new ArrayList<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            JsonObject node = nodes.get(i).getAsJsonObject();
+            JsonArray childrenArray = node.getAsJsonArray("children");
+            int[] children = new int[childrenArray == null ? 0 : childrenArray.size()];
+            for (int child = 0; child < children.length; child++) {
+                children[child] = childrenArray.get(child).getAsInt();
+            }
+            result.add(new ModelNode(parents[i], children, readNodeMatrix(node), readTranslation(node), readRotation(node), readScale(node)));
+        }
+        return result;
+    }
+
+    private List<ModelSkin> loadSkins(JsonObject root, ByteBuffer binaryBuffer) throws IOException {
+        JsonArray skins = root.getAsJsonArray("skins");
+        if (skins == null || skins.isEmpty()) {
+            return List.of();
+        }
+
+        List<ModelSkin> result = new ArrayList<>();
+        for (JsonElement element : skins) {
+            JsonObject skin = element.getAsJsonObject();
+            JsonArray jointArray = skin.getAsJsonArray("joints");
+            int[] joints = new int[jointArray == null ? 0 : jointArray.size()];
+            for (int i = 0; i < joints.length; i++) {
+                joints[i] = jointArray.get(i).getAsInt();
+            }
+
+            Matrix4f[] inverseBindMatrices = new Matrix4f[joints.length];
+            for (int i = 0; i < inverseBindMatrices.length; i++) {
+                inverseBindMatrices[i] = new Matrix4f();
+            }
+
+            if (skin.has("inverseBindMatrices") && joints.length > 0) {
+                AccessorReader accessor = new AccessorReader(root, binaryBuffer, skin.get("inverseBindMatrices").getAsInt());
+                for (int joint = 0; joint < Math.min(joints.length, accessor.count()); joint++) {
+                    float[] matrix = new float[16];
+                    for (int component = 0; component < 16; component++) {
+                        matrix[component] = accessor.readFloat(joint, component);
+                    }
+                    inverseBindMatrices[joint] = new Matrix4f().set(matrix);
+                }
+            }
+
+            result.add(new ModelSkin(joints, inverseBindMatrices));
+        }
+        return result;
+    }
+
+    private List<ModelAnimation> loadAnimations(JsonObject root, ByteBuffer binaryBuffer) throws IOException {
+        JsonArray animations = root.getAsJsonArray("animations");
+        if (animations == null || animations.isEmpty()) {
+            return List.of();
+        }
+
+        List<ModelAnimation> result = new ArrayList<>();
+        for (JsonElement animationElement : animations) {
+            JsonObject animation = animationElement.getAsJsonObject();
+            JsonArray samplers = animation.getAsJsonArray("samplers");
+            JsonArray channels = animation.getAsJsonArray("channels");
+            if (samplers == null || channels == null) {
+                continue;
+            }
+
+            List<AnimationChannel> animationChannels = new ArrayList<>();
+            float duration = 0.0F;
+
+            for (JsonElement channelElement : channels) {
+                JsonObject channel = channelElement.getAsJsonObject();
+                JsonObject target = channel.getAsJsonObject("target");
+                if (target == null || !target.has("node") || !target.has("path")) {
+                    continue;
+                }
+
+                AnimationChannel.Path path = readAnimationPath(target.get("path").getAsString());
+                if (path == null) {
+                    continue;
+                }
+
+                int samplerIndex = channel.get("sampler").getAsInt();
+                if (samplerIndex < 0 || samplerIndex >= samplers.size()) {
+                    continue;
+                }
+
+                JsonObject sampler = samplers.get(samplerIndex).getAsJsonObject();
+                AccessorReader input = new AccessorReader(root, binaryBuffer, sampler.get("input").getAsInt());
+                AccessorReader output = new AccessorReader(root, binaryBuffer, sampler.get("output").getAsInt());
+                float[] times = readScalarValues(input);
+                float[] values = readAccessorValues(output);
+                if (times.length > 0) {
+                    duration = Math.max(duration, times[times.length - 1]);
+                }
+                String interpolation = sampler.has("interpolation") ? sampler.get("interpolation").getAsString() : "LINEAR";
+                animationChannels.add(new AnimationChannel(target.get("node").getAsInt(), path, interpolation, times, values));
+            }
+
+            if (!animationChannels.isEmpty()) {
+                String name = animation.has("name") ? animation.get("name").getAsString() : "animation_" + result.size();
+                result.add(new ModelAnimation(name, duration, animationChannels));
+            }
+        }
+        return result;
+    }
+
+    private AnimationChannel.Path readAnimationPath(String path) {
+        return switch (path) {
+            case "translation" -> AnimationChannel.Path.TRANSLATION;
+            case "rotation" -> AnimationChannel.Path.ROTATION;
+            case "scale" -> AnimationChannel.Path.SCALE;
+            default -> null;
+        };
+    }
+
+    private float[] readScalarValues(AccessorReader accessor) throws IOException {
+        float[] values = new float[accessor.count()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = accessor.readFloat(i, 0);
+        }
+        return values;
+    }
+
+    private float[] readAccessorValues(AccessorReader accessor) throws IOException {
+        float[] values = new float[accessor.count() * accessor.components()];
+        for (int element = 0; element < accessor.count(); element++) {
+            for (int component = 0; component < accessor.components(); component++) {
+                values[element * accessor.components() + component] = accessor.readFloat(element, component);
+            }
+        }
+        return values;
+    }
+
     private void loadAllMeshes(JsonObject root, ByteBuffer binaryBuffer, List<Material> materials, List<MeshPart> parts) throws IOException {
         JsonArray meshes = root.getAsJsonArray("meshes");
         if (meshes == null) {
@@ -150,32 +312,36 @@ public final class GltfModelLoader {
         }
 
         for (int i = 0; i < meshes.size(); i++) {
-            loadMesh(root, binaryBuffer, i, new Matrix4f(), materials, parts);
+            loadMesh(root, binaryBuffer, i, -1, -1, new Matrix4f(), materials, parts);
         }
     }
 
-    private void loadNode(JsonObject root, ByteBuffer binaryBuffer, int nodeIndex, Matrix4f parentTransform, List<Material> materials, List<MeshPart> parts) throws IOException {
+    private void loadNode(JsonObject root, ByteBuffer binaryBuffer, int nodeIndex, List<Material> materials, List<MeshPart> parts, boolean[] visited) throws IOException {
         JsonArray nodes = root.getAsJsonArray("nodes");
         if (nodes == null || nodeIndex < 0 || nodeIndex >= nodes.size()) {
             return;
         }
 
+        if (visited[nodeIndex]) {
+            return;
+        }
+        visited[nodeIndex] = true;
+
         JsonObject node = nodes.get(nodeIndex).getAsJsonObject();
-        Matrix4f transform = new Matrix4f(parentTransform).mul(readNodeTransform(node));
 
         if (node.has("mesh")) {
-            loadMesh(root, binaryBuffer, node.get("mesh").getAsInt(), transform, materials, parts);
+            loadMesh(root, binaryBuffer, node.get("mesh").getAsInt(), nodeIndex, getInt(node, "skin", -1), new Matrix4f(), materials, parts);
         }
 
         JsonArray children = node.getAsJsonArray("children");
         if (children != null) {
             for (JsonElement child : children) {
-                loadNode(root, binaryBuffer, child.getAsInt(), transform, materials, parts);
+                loadNode(root, binaryBuffer, child.getAsInt(), materials, parts, visited);
             }
         }
     }
 
-    private void loadMesh(JsonObject root, ByteBuffer binaryBuffer, int meshIndex, Matrix4f transform, List<Material> materials, List<MeshPart> parts) throws IOException {
+    private void loadMesh(JsonObject root, ByteBuffer binaryBuffer, int meshIndex, int nodeIndex, int skinIndex, Matrix4f transform, List<Material> materials, List<MeshPart> parts) throws IOException {
         JsonArray meshes = root.getAsJsonArray("meshes");
         if (meshes == null || meshIndex < 0 || meshIndex >= meshes.size()) {
             return;
@@ -193,14 +359,14 @@ public final class GltfModelLoader {
             if (mode != 4) {
                 continue;
             }
-            MeshPart part = loadPrimitive(root, binaryBuffer, primitive, transform, materials);
+            MeshPart part = loadPrimitive(root, binaryBuffer, primitive, nodeIndex, skinIndex, transform, materials);
             if (part.vertexCount() > 0) {
                 parts.add(part);
             }
         }
     }
 
-    private MeshPart loadPrimitive(JsonObject root, ByteBuffer binaryBuffer, JsonObject primitive, Matrix4f transform, List<Material> materials) throws IOException {
+    private MeshPart loadPrimitive(JsonObject root, ByteBuffer binaryBuffer, JsonObject primitive, int nodeIndex, int skinIndex, Matrix4f transform, List<Material> materials) throws IOException {
         JsonObject attributes = primitive.getAsJsonObject("attributes");
         if (attributes == null || !attributes.has("POSITION")) {
             throw new IOException("GLB mesh primitive is missing POSITION attribute");
@@ -209,6 +375,8 @@ public final class GltfModelLoader {
         AccessorReader positions = new AccessorReader(root, binaryBuffer, attributes.get("POSITION").getAsInt());
         AccessorReader normals = attributes.has("NORMAL") ? new AccessorReader(root, binaryBuffer, attributes.get("NORMAL").getAsInt()) : null;
         AccessorReader texCoords = attributes.has("TEXCOORD_0") ? new AccessorReader(root, binaryBuffer, attributes.get("TEXCOORD_0").getAsInt()) : null;
+        AccessorReader joints = attributes.has("JOINTS_0") ? new AccessorReader(root, binaryBuffer, attributes.get("JOINTS_0").getAsInt()) : null;
+        AccessorReader weights = attributes.has("WEIGHTS_0") ? new AccessorReader(root, binaryBuffer, attributes.get("WEIGHTS_0").getAsInt()) : null;
         AccessorReader indices = primitive.has("indices") ? new AccessorReader(root, binaryBuffer, primitive.get("indices").getAsInt()) : null;
         int count = indices == null ? positions.count() : indices.count();
 
@@ -219,20 +387,20 @@ public final class GltfModelLoader {
         float[] positionArray = new float[count * 3];
         float[] normalArray = new float[count * 3];
         float[] uvArray = new float[count * 2];
+        int[] jointArray = joints == null ? new int[0] : new int[count * 4];
+        float[] weightArray = weights == null ? new float[0] : new float[count * 4];
 
         for (int vertex = 0; vertex < count; vertex++) {
             int source = indices == null ? vertex : indices.readIndex(vertex);
             int positionOffset = vertex * 3;
             int uvOffset = vertex * 2;
             Vector3f position = new Vector3f(positions.readFloat(source, 0), positions.readFloat(source, 1), positions.readFloat(source, 2));
-            position.mulPosition(transform);
             positionArray[positionOffset] = position.x;
             positionArray[positionOffset + 1] = position.y;
             positionArray[positionOffset + 2] = position.z;
 
             if (normals != null) {
                 Vector3f normal = new Vector3f(normals.readFloat(source, 0), normals.readFloat(source, 1), normals.readFloat(source, 2));
-                normal.mulDirection(transform);
                 normalize(normal);
                 normalArray[positionOffset] = normal.x;
                 normalArray[positionOffset + 1] = normal.y;
@@ -243,6 +411,21 @@ public final class GltfModelLoader {
                 uvArray[uvOffset] = texCoords.readFloat(source, 0);
                 uvArray[uvOffset + 1] = texCoords.readFloat(source, 1);
             }
+
+            if (joints != null && weights != null) {
+                int influenceOffset = vertex * 4;
+                float totalWeight = 0.0F;
+                for (int influence = 0; influence < 4; influence++) {
+                    jointArray[influenceOffset + influence] = joints.readInt(source, influence);
+                    weightArray[influenceOffset + influence] = weights.readFloat(source, influence);
+                    totalWeight += weightArray[influenceOffset + influence];
+                }
+                if (totalWeight > 0.0F && Math.abs(totalWeight - 1.0F) > 0.0001F) {
+                    for (int influence = 0; influence < 4; influence++) {
+                        weightArray[influenceOffset + influence] /= totalWeight;
+                    }
+                }
+            }
         }
 
         if (normals == null) {
@@ -251,38 +434,43 @@ public final class GltfModelLoader {
 
         int materialIndex = getInt(primitive, "material", -1);
         Material material = materialIndex >= 0 && materialIndex < materials.size() ? materials.get(materialIndex) : Material.DEFAULT;
-        return new MeshPart(positionArray, normalArray, uvArray, material);
+        return new MeshPart(positionArray, normalArray, uvArray, jointArray, weightArray, nodeIndex, skinIndex, new Matrix4f(transform), material);
     }
 
-    private Matrix4f readNodeTransform(JsonObject node) {
-        Matrix4f matrix = new Matrix4f();
+    private Matrix4f readNodeMatrix(JsonObject node) {
         if (node.has("matrix")) {
             JsonArray values = node.getAsJsonArray("matrix");
             float[] raw = new float[16];
             for (int i = 0; i < 16; i++) {
                 raw[i] = values.get(i).getAsFloat();
             }
-            matrix.set(raw);
-            return matrix;
+            return new Matrix4f().set(raw);
         }
+        return null;
+    }
 
-        matrix.identity();
+    private Vector3f readTranslation(JsonObject node) {
         JsonArray translation = node.getAsJsonArray("translation");
         if (translation != null) {
-            matrix.translate(translation.get(0).getAsFloat(), translation.get(1).getAsFloat(), translation.get(2).getAsFloat());
+            return new Vector3f(translation.get(0).getAsFloat(), translation.get(1).getAsFloat(), translation.get(2).getAsFloat());
         }
+        return new Vector3f();
+    }
 
+    private Quaternionf readRotation(JsonObject node) {
         JsonArray rotation = node.getAsJsonArray("rotation");
         if (rotation != null) {
-            matrix.rotate(new Quaternionf(rotation.get(0).getAsFloat(), rotation.get(1).getAsFloat(), rotation.get(2).getAsFloat(), rotation.get(3).getAsFloat()));
+            return new Quaternionf(rotation.get(0).getAsFloat(), rotation.get(1).getAsFloat(), rotation.get(2).getAsFloat(), rotation.get(3).getAsFloat()).normalize();
         }
+        return new Quaternionf();
+    }
 
+    private Vector3f readScale(JsonObject node) {
         JsonArray scale = node.getAsJsonArray("scale");
         if (scale != null) {
-            matrix.scale(scale.get(0).getAsFloat(), scale.get(1).getAsFloat(), scale.get(2).getAsFloat());
+            return new Vector3f(scale.get(0).getAsFloat(), scale.get(1).getAsFloat(), scale.get(2).getAsFloat());
         }
-
-        return matrix;
+        return new Vector3f(1.0F, 1.0F, 1.0F);
     }
 
     private static void calculateNormals(float[] positions, float[] normals) {
@@ -375,12 +563,28 @@ public final class GltfModelLoader {
             return count;
         }
 
+        private int components() {
+            return components;
+        }
+
         private int readIndex(int element) throws IOException {
             return switch (componentType) {
                 case 5121 -> buffer.get(offset(element, 0)) & 255;
                 case 5123 -> buffer.getShort(offset(element, 0)) & 65535;
                 case 5125 -> buffer.getInt(offset(element, 0));
                 default -> throw new IOException("Unsupported GLB index component type: " + componentType);
+            };
+        }
+
+        private int readInt(int element, int component) throws IOException {
+            int offset = offset(element, component);
+            return switch (componentType) {
+                case 5120 -> buffer.get(offset);
+                case 5121 -> buffer.get(offset) & 255;
+                case 5122 -> buffer.getShort(offset);
+                case 5123 -> buffer.getShort(offset) & 65535;
+                case 5125 -> buffer.getInt(offset);
+                default -> throw new IOException("Unsupported GLB integer component type: " + componentType);
             };
         }
 

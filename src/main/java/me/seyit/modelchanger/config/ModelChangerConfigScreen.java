@@ -51,6 +51,10 @@ public final class ModelChangerConfigScreen {
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.forceDoubleSided = value)
             .build());
+        general.addEntry(entries.startBooleanToggle(Text.literal("Auto Scale To Player"), config.autoScaleToPlayer)
+            .setDefaultValue(true)
+            .setSaveConsumer(value -> config.autoScaleToPlayer = value)
+            .build());
         general.addEntry(entries.startSelector(Text.literal("Model"), models.toArray(String[]::new), selected)
             .setDefaultValue("")
             .setNameProvider(value -> value == null || value.isBlank() ? Text.literal("No model selected") : Text.literal(value))

@@ -23,6 +23,7 @@ public final class ModelChangerConfig {
     public String selectedModel = "";
     public boolean ignoreMaterialAlpha = true;
     public boolean forceDoubleSided = true;
+    public boolean autoScaleToPlayer = true;
     public ModelTransformConfig transform = new ModelTransformConfig();
 
     public static ModelChangerConfig load() {
@@ -69,6 +70,9 @@ public final class ModelChangerConfig {
             if (!root.has("forceDoubleSided")) {
                 config.forceDoubleSided = true;
             }
+            if (!root.has("autoScaleToPlayer")) {
+                config.autoScaleToPlayer = true;
+            }
             return config;
         } catch (Exception exception) {
             ModelChanger.LOGGER.error("Failed to read ModelChanger config", exception);
@@ -91,6 +95,7 @@ public final class ModelChangerConfig {
         selectedModel = config.selectedModel;
         ignoreMaterialAlpha = config.ignoreMaterialAlpha;
         forceDoubleSided = config.forceDoubleSided;
+        autoScaleToPlayer = config.autoScaleToPlayer;
         transform = config.transform;
     }
 }

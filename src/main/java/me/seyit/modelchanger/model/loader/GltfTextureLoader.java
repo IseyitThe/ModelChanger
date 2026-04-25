@@ -28,6 +28,7 @@ public final class GltfTextureLoader {
     private final Path baseDirectory;
     private final boolean forceOpaqueTextures;
     private final Map<Integer, Identifier> imageCache = new HashMap<>();
+    private Identifier whiteTexture;
 
     public GltfTextureLoader(Identifier modelId, JsonObject root, byte[] binaryChunk, Path baseDirectory, boolean forceOpaqueTextures) {
         this.modelId = modelId;
@@ -39,7 +40,7 @@ public final class GltfTextureLoader {
 
     public Identifier texture(JsonObject textureInfo, List<Identifier> dynamicTextures) throws IOException {
         if (textureInfo == null || !textureInfo.has("index")) {
-            return TextureManager.MISSING_IDENTIFIER;
+            return whiteTexture(dynamicTextures);
         }
 
         JsonArray textures = root.getAsJsonArray("textures");
@@ -58,6 +59,21 @@ public final class GltfTextureLoader {
         }
 
         return image(texture.get("source").getAsInt(), dynamicTextures);
+    }
+
+    public Identifier whiteTexture(List<Identifier> dynamicTextures) throws IOException {
+        if (whiteTexture != null) {
+            return whiteTexture;
+        }
+
+        whiteTexture = Identifier.of(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/white");
+        NativeImage image = new NativeImage(1, 1, false);
+        image.setColorArgb(0, 0, 0xFFFFFFFF);
+        NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> whiteTexture.toString(), image);
+        MinecraftClient.getInstance().getTextureManager().registerTexture(whiteTexture, texture);
+        texture.upload();
+        dynamicTextures.add(whiteTexture);
+        return whiteTexture;
     }
 
     private Identifier image(int imageIndex, List<Identifier> dynamicTextures) throws IOException {

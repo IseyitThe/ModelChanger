@@ -2,8 +2,10 @@ package me.seyit.modelchanger.render;
 
 import me.seyit.modelchanger.config.ModelChangerConfig;
 import me.seyit.modelchanger.config.ModelTransformConfig;
+import me.seyit.modelchanger.model.AnimationContext;
 import me.seyit.modelchanger.model.ExternalModel;
 import me.seyit.modelchanger.model.ModelRepository;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
@@ -31,9 +33,31 @@ public final class LocalPlayerModelRenderer {
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(transform.rotationX));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(transform.rotationY));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(transform.rotationZ));
-        matrices.scale(transform.scale, transform.scale, transform.scale);
-        meshRenderer.render(model, matrices, queue, state.light);
+        float autoScale = config.autoScaleToPlayer ? model.bounds().scaleToHeight(state.height <= 0.0F ? 1.8F : state.height) : 1.0F;
+        float scale = transform.scale * autoScale;
+        matrices.scale(scale, scale, scale);
+        if (config.autoScaleToPlayer) {
+            matrices.translate(-model.bounds().centerX(), -model.bounds().minY(), -model.bounds().centerZ());
+        }
+        meshRenderer.render(model, matrices, queue, state.light, animationContext(state));
         matrices.pop();
         return true;
+    }
+
+    private AnimationContext animationContext(PlayerEntityRenderState state) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        boolean sprinting = client.player != null && client.player.isSprinting();
+        boolean crouching = state.isInSneakingPose || state.sneaking;
+        boolean handSwinging = state.handSwingProgress > 0.02F;
+        return new AnimationContext(
+            state.age,
+            state.limbSwingAmplitude,
+            sprinting,
+            crouching,
+            handSwinging,
+            state.isUsingItem,
+            state.isSwimming,
+            state.isGliding
+        );
     }
 }
