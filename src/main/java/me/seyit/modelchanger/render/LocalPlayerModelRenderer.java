@@ -73,7 +73,7 @@ public final class LocalPlayerModelRenderer {
     private AnimationContext animationContext(PlayerEntityRenderState state) {
         MinecraftClient client = MinecraftClient.getInstance();
         boolean localPlayer = isLocalPlayer(state);
-        boolean sprinting = localPlayer ? client.player.isSprinting() : state.limbSwingAmplitude > 0.75F;
+        boolean sprinting = localPlayer ? client.player.isSprinting() : state.limbAmplitudeMultiplier > 0.75F;
         double yVelocity = yVelocity(state, localPlayer);
         boolean airborne = airborne(state, localPlayer, yVelocity);
         boolean jumping = airborne && (yVelocity > 0.03D || state.pose == EntityPose.LONG_JUMPING);
@@ -82,7 +82,7 @@ public final class LocalPlayerModelRenderer {
         boolean handSwinging = state.handSwingProgress > 0.02F;
         return new AnimationContext(
             state.age,
-            state.limbSwingAmplitude,
+            state.limbAmplitudeMultiplier,
             sprinting,
             crouching,
             handSwinging,

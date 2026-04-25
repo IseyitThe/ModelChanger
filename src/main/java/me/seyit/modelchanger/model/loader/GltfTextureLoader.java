@@ -69,7 +69,7 @@ public final class GltfTextureLoader {
         whiteTexture = Identifier.of(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/white");
         NativeImage image = new NativeImage(1, 1, false);
         image.setColorArgb(0, 0, 0xFFFFFFFF);
-        NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> whiteTexture.toString(), image);
+        NativeImageBackedTexture texture = new NativeImageBackedTexture(image);
         MinecraftClient.getInstance().getTextureManager().registerTexture(whiteTexture, texture);
         texture.upload();
         dynamicTextures.add(whiteTexture);
@@ -115,7 +115,7 @@ public final class GltfTextureLoader {
         if (forceOpaqueTextures) {
             makeOpaque(image);
         }
-        NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> identifier.toString(), image);
+        NativeImageBackedTexture texture = new NativeImageBackedTexture(image);
         MinecraftClient.getInstance().getTextureManager().registerTexture(identifier, texture);
         texture.upload();
         return identifier;

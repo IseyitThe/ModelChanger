@@ -29,7 +29,7 @@ public final class ModelPreviewGuiElementRenderer {
             matrices.translate(-bounds.centerX(), -((bounds.minY() + bounds.maxY()) * 0.5F), -bounds.centerZ());
 
             context.draw();
-            DiffuseLighting.enableGuiShaderLighting();
+            DiffuseLighting.method_34742();
             context.draw(vertexConsumers -> MESH_RENDERER.render(model, matrices, vertexConsumers, FULL_BRIGHT, animationContext));
             context.draw();
             DiffuseLighting.enableGuiDepthLighting();
