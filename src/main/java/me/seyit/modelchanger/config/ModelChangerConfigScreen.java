@@ -206,7 +206,7 @@ public final class ModelChangerConfigScreen {
 
             context.drawTextWithShadow(textRenderer, "Selected Model Preview", x, titleY, 0xFFFFFF);
             context.fill(x, panelY, x + entryWidth, panelBottom, 0x66000000);
-            context.drawStrokedRectangle(x, panelY, entryWidth, panelHeight, 0x80FFFFFF);
+            context.drawBorder(x, panelY, entryWidth, panelHeight, 0x80FFFFFF);
 
             if (!config.enabled) {
                 drawCentered(context, textRenderer, "Enable the mod to preview the model.", x, panelY, entryWidth, panelHeight);

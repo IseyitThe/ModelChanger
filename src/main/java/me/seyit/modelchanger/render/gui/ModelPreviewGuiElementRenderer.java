@@ -30,7 +30,7 @@ public final class ModelPreviewGuiElementRenderer extends SpecialGuiElementRende
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(12.0F));
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(state.rotationDegrees()));
         matrices.translate(-bounds.centerX(), -((bounds.minY() + bounds.maxY()) * 0.5F), -bounds.centerZ());
-        meshRenderer.renderImmediate(state.model(), matrices, vertexConsumers, FULL_BRIGHT, state.animationContext());
+        meshRenderer.render(state.model(), matrices, vertexConsumers, FULL_BRIGHT, state.animationContext());
     }
 
     @Override

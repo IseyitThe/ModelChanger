@@ -6,7 +6,7 @@ import me.seyit.modelchanger.model.AnimationContext;
 import me.seyit.modelchanger.model.ExternalModel;
 import me.seyit.modelchanger.model.ModelRepository;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EntityPose;
@@ -33,7 +33,7 @@ public final class LocalPlayerModelRenderer {
         this.config = config;
     }
 
-    public boolean render(PlayerEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue) {
+    public boolean render(PlayerEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
         if (!shouldReplace(state)) {
             return false;
         }
@@ -51,7 +51,7 @@ public final class LocalPlayerModelRenderer {
         if (config.autoScaleToPlayer) {
             matrices.translate(-model.bounds().centerX(), -model.bounds().minY(), -model.bounds().centerZ());
         }
-        meshRenderer.render(model, matrices, queue, state.light, animationContext(state));
+        meshRenderer.render(model, matrices, vertexConsumers, light, animationContext(state));
         matrices.pop();
         return true;
     }

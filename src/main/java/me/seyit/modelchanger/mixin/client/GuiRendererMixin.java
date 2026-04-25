@@ -6,8 +6,6 @@ import net.minecraft.client.gui.render.SpecialGuiElementRenderer;
 import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderState;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.command.RenderDispatcher;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,7 +23,7 @@ public abstract class GuiRendererMixin {
     private Map<Class<? extends SpecialGuiElementRenderState>, SpecialGuiElementRenderer<?>> specialElementRenderers;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void modelchanger$registerPreviewRenderer(GuiRenderState state, VertexConsumerProvider.Immediate vertexConsumers, OrderedRenderCommandQueue commandQueue, RenderDispatcher dispatcher, List<SpecialGuiElementRenderer<?>> renderers, CallbackInfo ci) {
+    private void modelchanger$registerPreviewRenderer(GuiRenderState state, VertexConsumerProvider.Immediate vertexConsumers, List<SpecialGuiElementRenderer<?>> renderers, CallbackInfo ci) {
         ModelPreviewGuiElementRenderer renderer = new ModelPreviewGuiElementRenderer(vertexConsumers);
         specialElementRenderers.put(renderer.getElementClass(), renderer);
     }

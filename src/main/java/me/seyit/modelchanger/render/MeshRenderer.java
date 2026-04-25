@@ -8,20 +8,12 @@ import me.seyit.modelchanger.model.ModelPose;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public final class MeshRenderer {
-    public void render(ExternalModel model, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, AnimationContext animationContext) {
-        ModelPose pose = model.pose(animationContext);
-        for (MeshPart part : model.parts()) {
-            queue.submitCustom(matrices, RenderMaterialResolver.layer(part.material()), (entry, consumer) -> drawPart(entry, consumer, part, pose, light));
-        }
-    }
-
-    public void renderImmediate(ExternalModel model, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AnimationContext animationContext) {
+    public void render(ExternalModel model, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AnimationContext animationContext) {
         ModelPose pose = model.pose(animationContext);
         MatrixStack.Entry entry = matrices.peek();
         for (MeshPart part : model.parts()) {
