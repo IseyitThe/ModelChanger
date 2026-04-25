@@ -1,12 +1,11 @@
 package me.seyit.modelchanger.config;
 
 import me.seyit.modelchanger.ModelChangerClient;
-import me.seyit.modelchanger.mixin.client.DrawContextAccessor;
 import me.seyit.modelchanger.model.AnimationContext;
 import me.seyit.modelchanger.model.ExternalModel;
 import me.seyit.modelchanger.model.ModelDirectory;
 import me.seyit.modelchanger.model.ModelBounds;
-import me.seyit.modelchanger.render.gui.ModelPreviewGuiElementRenderState;
+import me.seyit.modelchanger.render.gui.ModelPreviewGuiElementRenderer;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
@@ -233,7 +232,7 @@ public final class ModelChangerConfigScreen {
             float rotation = (System.currentTimeMillis() % 10000L) * 0.036F;
             AnimationContext animationContext = new AnimationContext((System.currentTimeMillis() % 1000000L) / 50.0F, 0.0F, false, false, false, false, false, false, false, false, config.allowAnimations);
 
-            ((DrawContextAccessor) context).modelchanger$getState().addSpecialElement(new ModelPreviewGuiElementRenderState(model, animationContext, rotation, previewX, previewY, previewX + previewSize, previewY + previewSize, scale, null));
+            ModelPreviewGuiElementRenderer.render(context, model, animationContext, rotation, previewX, previewY, previewSize, scale);
         }
 
         @Override

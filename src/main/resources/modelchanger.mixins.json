@@ -6,8 +6,6 @@
   "mixins": [
   ],
   "client": [
-    "client.DrawContextAccessor",
-    "client.GuiRendererMixin",
     "client.LivingEntityRendererMixin"
   ],
   "injectors": {

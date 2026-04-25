@@ -10,6 +10,7 @@ import net.minecraft.client.render.RenderPhase;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.TriState;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -40,7 +41,7 @@ public final class RenderMaterialResolver {
     private static RenderLayer createLayer(Key key) {
         RenderPipeline pipeline = key.translucent ? TRANSLUCENT_TRIANGLES : OPAQUE_TRIANGLES;
         RenderLayer.MultiPhaseParameters phases = RenderLayer.MultiPhaseParameters.builder()
-            .texture(new RenderPhase.Texture(key.texture, false))
+            .texture(new RenderPhase.Texture(key.texture, TriState.FALSE, false))
             .lightmap(new RenderPhase.Lightmap(true))
             .overlay(new RenderPhase.Overlay(true))
             .build(false);
