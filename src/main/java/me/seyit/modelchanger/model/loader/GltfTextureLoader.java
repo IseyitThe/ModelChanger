@@ -122,8 +122,8 @@ public final class GltfTextureLoader {
     }
 
     private NativeImage readImage(byte[] data) throws IOException {
-        try {
-            return NativeImage.read(data);
+        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(data)) {
+            return NativeImage.read(inputStream);
         } catch (IOException pngException) {
             try (ByteArrayInputStream inputStream = new ByteArrayInputStream(data)) {
                 BufferedImage bufferedImage = ImageIO.read(inputStream);
