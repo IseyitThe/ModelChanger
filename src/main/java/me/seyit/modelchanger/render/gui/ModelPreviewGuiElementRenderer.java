@@ -30,7 +30,7 @@ public final class ModelPreviewGuiElementRenderer {
 
             context.draw();
             DiffuseLighting.method_34742();
-            context.draw(vertexConsumers -> MESH_RENDERER.render(model, matrices, vertexConsumers, FULL_BRIGHT, animationContext));
+            MESH_RENDERER.render(model, matrices, context.getVertexConsumers(), FULL_BRIGHT, animationContext);
             context.draw();
             DiffuseLighting.enableGuiDepthLighting();
         } finally {

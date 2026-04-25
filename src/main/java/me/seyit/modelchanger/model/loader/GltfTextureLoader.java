@@ -68,7 +68,7 @@ public final class GltfTextureLoader {
 
         whiteTexture = Identifier.of(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/white");
         NativeImage image = new NativeImage(1, 1, false);
-        image.setColorArgb(0, 0, 0xFFFFFFFF);
+        image.setColor(0, 0, argbToAbgr(0xFFFFFFFF));
         NativeImageBackedTexture texture = new NativeImageBackedTexture(image);
         MinecraftClient.getInstance().getTextureManager().registerTexture(whiteTexture, texture);
         texture.upload();
@@ -134,7 +134,7 @@ public final class GltfTextureLoader {
                 NativeImage image = new NativeImage(bufferedImage.getWidth(), bufferedImage.getHeight(), false);
                 for (int y = 0; y < bufferedImage.getHeight(); y++) {
                     for (int x = 0; x < bufferedImage.getWidth(); x++) {
-                        image.setColorArgb(x, y, bufferedImage.getRGB(x, y));
+                        image.setColor(x, y, argbToAbgr(bufferedImage.getRGB(x, y)));
                     }
                 }
                 return image;
@@ -145,9 +145,13 @@ public final class GltfTextureLoader {
     private void makeOpaque(NativeImage image) {
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
-                image.setColorArgb(x, y, image.getColorArgb(x, y) | 0xFF000000);
+                image.setColor(x, y, image.getColor(x, y) | 0xFF000000);
             }
         }
+    }
+
+    private static int argbToAbgr(int argb) {
+        return (argb & 0xFF00FF00) | ((argb & 0x00FF0000) >> 16) | ((argb & 0x000000FF) << 16);
     }
 
     private byte[] readBufferView(int bufferViewIndex) throws IOException {

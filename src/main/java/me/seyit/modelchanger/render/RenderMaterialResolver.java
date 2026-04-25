@@ -2,20 +2,19 @@ package me.seyit.modelchanger.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import me.seyit.modelchanger.model.Material;
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.TriState;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public final class RenderMaterialResolver {
-    private static final RenderPhase.ShaderProgram ENTITY_SOLID_PROGRAM = new RenderPhase.ShaderProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_SOLID);
-    private static final RenderPhase.ShaderProgram ENTITY_TRANSLUCENT_PROGRAM = new RenderPhase.ShaderProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT);
+    private static final RenderPhase.ShaderProgram ENTITY_SOLID_PROGRAM = new RenderPhase.ShaderProgram(GameRenderer::getRenderTypeEntitySolidProgram);
+    private static final RenderPhase.ShaderProgram ENTITY_TRANSLUCENT_PROGRAM = new RenderPhase.ShaderProgram(GameRenderer::getRenderTypeEntityTranslucentProgram);
     private static final RenderPhase.Cull DISABLE_CULLING = new RenderPhase.Cull(false);
     private static final RenderPhase.Lightmap ENABLE_LIGHTMAP = new RenderPhase.Lightmap(true);
     private static final RenderPhase.Overlay ENABLE_OVERLAY = new RenderPhase.Overlay(true);
@@ -40,7 +39,7 @@ public final class RenderMaterialResolver {
 
     private static RenderLayer createLayer(Key key) {
         RenderLayer.MultiPhaseParameters.Builder builder = RenderLayer.MultiPhaseParameters.builder()
-            .texture(new RenderPhase.Texture(key.texture, TriState.FALSE, false))
+            .texture(new RenderPhase.Texture(key.texture, false, false))
             .program(key.translucent ? ENTITY_TRANSLUCENT_PROGRAM : ENTITY_SOLID_PROGRAM)
             .cull(DISABLE_CULLING)
             .lightmap(ENABLE_LIGHTMAP)
