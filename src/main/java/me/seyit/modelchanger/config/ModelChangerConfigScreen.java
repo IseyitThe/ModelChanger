@@ -61,6 +61,22 @@ public final class ModelChangerConfigScreen {
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.enabled = value)
             .build());
+        general.addEntry(entries.startBooleanToggle(Text.literal("Replace Players"), config.replacePlayers)
+            .setDefaultValue(false)
+            .setSaveConsumer(value -> config.replacePlayers = value)
+            .build());
+        general.addEntry(entries.startIntField(Text.literal("Replace Player Limit"), config.replacePlayerLimit)
+            .setDefaultValue(5)
+            .setMin(0)
+            .setMax(64)
+            .setSaveConsumer(value -> config.replacePlayerLimit = value)
+            .build());
+        general.addEntry(entries.startFloatField(Text.literal("Replace Player Range"), config.replacePlayerRange)
+            .setDefaultValue(32.0F)
+            .setMin(1.0F)
+            .setMax(256.0F)
+            .setSaveConsumer(value -> config.replacePlayerRange = value)
+            .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Auto Scale To Player"), config.autoScaleToPlayer)
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.autoScaleToPlayer = value)

@@ -20,6 +20,9 @@ public final class ModelChangerConfig {
     private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("modelchanger.json");
 
     public boolean enabled = true;
+    public boolean replacePlayers = false;
+    public int replacePlayerLimit = 5;
+    public float replacePlayerRange = 32.0F;
     public String selectedModel = "";
     public boolean autoScaleToPlayer = true;
     public boolean allowAnimations = true;
@@ -63,6 +66,15 @@ public final class ModelChangerConfig {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
             ModelChangerConfig config = GSON.fromJson(root, ModelChangerConfig.class);
             config = normalize(config == null ? new ModelChangerConfig() : config);
+            if (!root.has("replacePlayers")) {
+                config.replacePlayers = false;
+            }
+            if (!root.has("replacePlayerLimit")) {
+                config.replacePlayerLimit = 5;
+            }
+            if (!root.has("replacePlayerRange")) {
+                config.replacePlayerRange = 32.0F;
+            }
             if (!root.has("autoScaleToPlayer")) {
                 config.autoScaleToPlayer = true;
             }
@@ -83,11 +95,16 @@ public final class ModelChangerConfig {
         if (config.transform == null) {
             config.transform = new ModelTransformConfig();
         }
+        config.replacePlayerLimit = Math.max(0, Math.min(64, config.replacePlayerLimit));
+        config.replacePlayerRange = Math.max(1.0F, Math.min(256.0F, config.replacePlayerRange));
         return config;
     }
 
     private void copyFrom(ModelChangerConfig config) {
         enabled = config.enabled;
+        replacePlayers = config.replacePlayers;
+        replacePlayerLimit = config.replacePlayerLimit;
+        replacePlayerRange = config.replacePlayerRange;
         selectedModel = config.selectedModel;
         autoScaleToPlayer = config.autoScaleToPlayer;
         allowAnimations = config.allowAnimations;

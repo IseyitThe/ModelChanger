@@ -12,11 +12,21 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.util.math.RotationAxis;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 public final class LocalPlayerModelRenderer {
     private static final float PLAYER_MODEL_HEIGHT = 1.8F;
     private final ModelRepository repository;
     private final ModelChangerConfig config;
     private final MeshRenderer meshRenderer = new MeshRenderer();
+    private final Map<Integer, Double> previousPlayerY = new HashMap<>();
+    private final Set<Integer> replaceTargetIds = new HashSet<>();
+    private long replaceTargetTick = Long.MIN_VALUE;
 
     public LocalPlayerModelRenderer(ModelRepository repository, ModelChangerConfig config) {
         this.repository = repository;
@@ -24,7 +34,7 @@ public final class LocalPlayerModelRenderer {
     }
 
     public boolean render(PlayerEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue) {
-        if (!config.enabled || state.spectator || !repository.hasModel()) {
+        if (!shouldReplace(state)) {
             return false;
         }
 
@@ -46,11 +56,26 @@ public final class LocalPlayerModelRenderer {
         return true;
     }
 
+    public boolean shouldReplace(PlayerEntityRenderState state) {
+        if (!config.enabled || state.spectator || !repository.hasModel()) {
+            return false;
+        }
+        if (isLocalPlayer(state)) {
+            return true;
+        }
+        if (!config.replacePlayers || config.replacePlayerLimit <= 0) {
+            return false;
+        }
+        updateReplaceTargets();
+        return replaceTargetIds.contains(state.id);
+    }
+
     private AnimationContext animationContext(PlayerEntityRenderState state) {
         MinecraftClient client = MinecraftClient.getInstance();
-        boolean sprinting = client.player != null && client.player.isSprinting();
-        double yVelocity = client.player == null ? 0.0D : client.player.getVelocity().y;
-        boolean airborne = client.player != null && !client.player.isOnGround() && !state.isSwimming && !state.isGliding;
+        boolean localPlayer = isLocalPlayer(state);
+        boolean sprinting = localPlayer ? client.player.isSprinting() : state.limbSwingAmplitude > 0.75F;
+        double yVelocity = yVelocity(state, localPlayer);
+        boolean airborne = airborne(state, localPlayer, yVelocity);
         boolean jumping = airborne && (yVelocity > 0.03D || state.pose == EntityPose.LONG_JUMPING);
         boolean falling = airborne && !jumping;
         boolean crouching = state.isInSneakingPose || state.sneaking;
@@ -68,5 +93,70 @@ public final class LocalPlayerModelRenderer {
             falling,
             config.allowAnimations
         );
+    }
+
+    private boolean isLocalPlayer(PlayerEntityRenderState state) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player != null && state.id == client.player.getId();
+    }
+
+    private void updateReplaceTargets() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || client.player == null) {
+            replaceTargetIds.clear();
+            replaceTargetTick = Long.MIN_VALUE;
+            return;
+        }
+
+        long tick = client.world.getTime();
+        if (replaceTargetTick == tick) {
+            return;
+        }
+
+        replaceTargetTick = tick;
+        replaceTargetIds.clear();
+        float range = Math.max(1.0F, config.replacePlayerRange);
+        double maxDistanceSquared = range * range;
+        ArrayList<ReplaceCandidate> candidates = new ArrayList<>();
+
+        for (var player : client.world.getPlayers()) {
+            if (player.getId() == client.player.getId() || player.isSpectator()) {
+                continue;
+            }
+            double distanceSquared = player.squaredDistanceTo(client.player);
+            if (distanceSquared <= maxDistanceSquared) {
+                candidates.add(new ReplaceCandidate(player.getId(), distanceSquared));
+            }
+        }
+
+        candidates.sort(Comparator.comparingDouble(ReplaceCandidate::distanceSquared));
+        int limit = Math.min(config.replacePlayerLimit, candidates.size());
+        for (int i = 0; i < limit; i++) {
+            replaceTargetIds.add(candidates.get(i).id());
+        }
+    }
+
+    private double yVelocity(PlayerEntityRenderState state, boolean localPlayer) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (localPlayer && client.player != null) {
+            previousPlayerY.put(state.id, state.y);
+            return client.player.getVelocity().y;
+        }
+        Double previousY = previousPlayerY.put(state.id, state.y);
+        return previousY == null ? 0.0D : state.y - previousY;
+    }
+
+    private boolean airborne(PlayerEntityRenderState state, boolean localPlayer, double yVelocity) {
+        if (state.isSwimming || state.isGliding) {
+            return false;
+        }
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (localPlayer && client.player != null) {
+            return !client.player.isOnGround();
+        }
+        return Math.abs(yVelocity) > 0.01D || state.pose == EntityPose.LONG_JUMPING;
+    }
+
+    private record ReplaceCandidate(int id, double distanceSquared) {
     }
 }

@@ -2,7 +2,6 @@ package me.seyit.modelchanger.mixin.client;
 
 import me.seyit.modelchanger.ModelChangerClient;
 import me.seyit.modelchanger.render.LocalPlayerModelRenderer;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
@@ -26,13 +25,8 @@ public abstract class LivingEntityRendererMixin {
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || playerState.id != client.player.getId()) {
-            return;
-        }
-
         LocalPlayerModelRenderer renderer = ModelChangerClient.renderer();
-        if (renderer == null) {
+        if (renderer == null || !renderer.shouldReplace(playerState)) {
             return;
         }
 
