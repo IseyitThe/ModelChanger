@@ -6,8 +6,7 @@
   "mixins": [
   ],
   "client": [
-    "client.LivingEntityRendererMixin",
-    "client.ScreenAccessor"
+    "client.LivingEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

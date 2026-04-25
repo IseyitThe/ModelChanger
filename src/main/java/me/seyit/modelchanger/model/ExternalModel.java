@@ -95,88 +95,116 @@ public final class ExternalModel implements AutoCloseable {
         }
 
         if (context.handSwinging()) {
-            ModelAnimation animation = findAnimation("swing", "attack", "punch", "hit", "slash", "melee");
+            ModelAnimation animation = findAttackAnimation();
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.usingItem()) {
-            ModelAnimation animation = findAnimation("use", "item", "hold");
+            ModelAnimation animation = findUseAnimation();
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.gliding()) {
-            ModelAnimation animation = findAnimation("glide", "gliding", "fly", "flying");
+            ModelAnimation animation = findGlideAnimation();
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.swimming()) {
-            ModelAnimation animation = findAnimation("swim", "swimming");
+            ModelAnimation animation = findSwimAnimation();
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.crouching() && context.moving()) {
-            ModelAnimation animation = findAnimation("crouchwalk", "crouch walking", "crouch walk", "sneakwalk", "sneak walking", "sneak walk");
+            ModelAnimation animation = findCrouchWalkAnimation();
             if (animation != null) {
                 return animation;
             }
 
-            animation = findAnimation("crouch", "crouching", "sneak", "sneaking");
+            animation = findCrouchAnimation();
             if (animation != null) {
                 return animation;
             }
 
-            animation = findWalkAnimation();
+            animation = findMovementAnimation(false);
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.crouching()) {
-            ModelAnimation animation = findAnimation("crouch", "crouching", "sneak", "sneaking");
+            ModelAnimation animation = findCrouchAnimation();
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.sprinting()) {
-            ModelAnimation animation = findRunAnimation();
-            if (animation != null) {
-                return animation;
-            }
-
-            animation = findWalkAnimation();
+            ModelAnimation animation = findMovementAnimation(true);
             if (animation != null) {
                 return animation;
             }
         }
 
         if (context.moving()) {
-            ModelAnimation animation = findWalkAnimation();
-            if (animation != null) {
-                return animation;
-            }
-
-            animation = findRunAnimation();
-            if (animation != null) {
-                return animation;
-            }
-
-            animation = findNonIdleAnimation();
+            ModelAnimation animation = findMovementAnimation(false);
             if (animation != null) {
                 return animation;
             }
         }
 
-        ModelAnimation idle = findAnimation("idle", "stand", "breath");
+        ModelAnimation idle = findIdleAnimation();
         return idle != null ? idle : animations.getFirst();
+    }
+
+    private ModelAnimation findAttackAnimation() {
+        return findAnimation("swing", "attack", "punch", "hit", "slash", "melee");
+    }
+
+    private ModelAnimation findUseAnimation() {
+        return findAnimation("use", "using", "item", "hold", "holding");
+    }
+
+    private ModelAnimation findGlideAnimation() {
+        return findAnimation("glide", "gliding", "elytra", "fly", "flying", "flight");
+    }
+
+    private ModelAnimation findSwimAnimation() {
+        return findAnimation("swim", "swimming");
+    }
+
+    private ModelAnimation findCrouchAnimation() {
+        return findAnimation("crouch", "crouching", "sneak", "sneaking");
+    }
+
+    private ModelAnimation findCrouchWalkAnimation() {
+        ModelAnimation animation = findAnimation("crouch walk", "crouch walking", "crouchwalk", "sneak walk", "sneak walking", "sneakwalk");
+        if (animation != null) {
+            return animation;
+        }
+        animation = findAnimationWithAnyFromBoth(new String[]{"crouch", "sneak"}, new String[]{"walk", "walking", "move", "moving"});
+        return animation;
+    }
+
+    private ModelAnimation findMovementAnimation(boolean running) {
+        ModelAnimation primary = running ? findRunAnimation() : findWalkAnimation();
+        if (primary != null) {
+            return primary;
+        }
+
+        ModelAnimation fallback = running ? findWalkAnimation() : findRunAnimation();
+        return fallback != null ? fallback : findNonIdleAnimation();
+    }
+
+    private ModelAnimation findIdleAnimation() {
+        return findAnimation("idle", "idling", "stand", "standing", "breath", "breathing");
     }
 
     private ModelAnimation findWalkAnimation() {
@@ -184,16 +212,22 @@ public final class ExternalModel implements AutoCloseable {
     }
 
     private ModelAnimation findRunAnimation() {
-        return findAnimation("run", "running", "sprint", "sprinting");
+        return findAnimation("run", "running", "sprint", "sprinting", "jog", "jogging");
     }
 
     private ModelAnimation findAnimation(String... keywords) {
         for (ModelAnimation animation : animations) {
-            String name = normalizeName(animation.name());
-            for (String keyword : keywords) {
-                if (name.contains(normalizeName(keyword))) {
-                    return animation;
-                }
+            if (containsAnyKeyword(animation, keywords)) {
+                return animation;
+            }
+        }
+        return null;
+    }
+
+    private ModelAnimation findAnimationWithAnyFromBoth(String[] firstKeywords, String[] secondKeywords) {
+        for (ModelAnimation animation : animations) {
+            if (containsAnyKeyword(animation, firstKeywords) && containsAnyKeyword(animation, secondKeywords)) {
+                return animation;
             }
         }
         return null;
@@ -201,12 +235,27 @@ public final class ExternalModel implements AutoCloseable {
 
     private ModelAnimation findNonIdleAnimation() {
         for (ModelAnimation animation : animations) {
-            String name = normalizeName(animation.name());
-            if (!name.contains("idle") && !name.contains("stand") && !name.contains("breath")) {
+            if (!containsAnyKeyword(animation, "idle", "idling", "stand", "standing", "breath", "breathing")) {
                 return animation;
             }
         }
         return null;
+    }
+
+    private boolean containsAnyKeyword(ModelAnimation animation, String... keywords) {
+        String name = normalizeName(animation.name());
+        String compactName = name.replace(" ", "");
+        for (String keyword : keywords) {
+            String normalizedKeyword = normalizeName(keyword);
+            if (normalizedKeyword.isEmpty()) {
+                continue;
+            }
+            String compactKeyword = normalizedKeyword.replace(" ", "");
+            if (name.contains(normalizedKeyword) || compactName.contains(compactKeyword)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String normalizeName(String name) {
