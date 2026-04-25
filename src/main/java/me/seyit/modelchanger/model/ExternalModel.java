@@ -122,6 +122,20 @@ public final class ExternalModel implements AutoCloseable {
             }
         }
 
+        if (context.jumping()) {
+            ModelAnimation animation = findJumpAnimation();
+            if (animation != null) {
+                return animation;
+            }
+        }
+
+        if (context.falling()) {
+            ModelAnimation animation = findFallAnimation();
+            if (animation != null) {
+                return animation;
+            }
+        }
+
         if (context.crouching() && context.moving()) {
             ModelAnimation animation = findCrouchWalkAnimation();
             if (animation != null) {
@@ -173,11 +187,19 @@ public final class ExternalModel implements AutoCloseable {
     }
 
     private ModelAnimation findGlideAnimation() {
-        return findAnimation("glide", "gliding", "elytra", "fly", "flying", "flight");
+        return findAnimation("glide", "gliding", "elytra", "fly", "flying", "flight", "soar", "soaring");
     }
 
     private ModelAnimation findSwimAnimation() {
-        return findAnimation("swim", "swimming");
+        return findAnimation("swim", "swimming", "dive", "diving", "water");
+    }
+
+    private ModelAnimation findJumpAnimation() {
+        return findAnimation("jump", "jumping", "leap", "leaping", "hop", "hopping", "long jump", "longjump", "airborne", "air up");
+    }
+
+    private ModelAnimation findFallAnimation() {
+        return findAnimation("fall", "falling", "drop", "dropping", "airborne", "air down");
     }
 
     private ModelAnimation findCrouchAnimation() {

@@ -9,6 +9,8 @@ public record AnimationContext(
     boolean usingItem,
     boolean swimming,
     boolean gliding,
+    boolean jumping,
+    boolean falling,
     boolean animationsAllowed
 ) {
     public boolean moving() {

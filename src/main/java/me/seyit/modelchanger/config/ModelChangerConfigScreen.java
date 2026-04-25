@@ -215,7 +215,7 @@ public final class ModelChangerConfigScreen {
             int previewY = panelY + (panelHeight - previewSize) / 2;
             float scale = previewScale(model.bounds(), previewSize);
             float rotation = (System.currentTimeMillis() % 10000L) * 0.036F;
-            AnimationContext animationContext = new AnimationContext((System.currentTimeMillis() % 1000000L) / 50.0F, 0.0F, false, false, false, false, false, false, config.allowAnimations);
+            AnimationContext animationContext = new AnimationContext((System.currentTimeMillis() % 1000000L) / 50.0F, 0.0F, false, false, false, false, false, false, false, false, config.allowAnimations);
 
             ((DrawContextAccessor) context).modelchanger$getState().addSpecialElement(new ModelPreviewGuiElementRenderState(model, animationContext, rotation, previewX, previewY, previewX + previewSize, previewY + previewSize, scale, null));
         }

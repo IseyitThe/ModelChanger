@@ -9,6 +9,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.util.math.RotationAxis;
 
 public final class LocalPlayerModelRenderer {
@@ -48,6 +49,10 @@ public final class LocalPlayerModelRenderer {
     private AnimationContext animationContext(PlayerEntityRenderState state) {
         MinecraftClient client = MinecraftClient.getInstance();
         boolean sprinting = client.player != null && client.player.isSprinting();
+        double yVelocity = client.player == null ? 0.0D : client.player.getVelocity().y;
+        boolean airborne = client.player != null && !client.player.isOnGround() && !state.isSwimming && !state.isGliding;
+        boolean jumping = airborne && (yVelocity > 0.03D || state.pose == EntityPose.LONG_JUMPING);
+        boolean falling = airborne && !jumping;
         boolean crouching = state.isInSneakingPose || state.sneaking;
         boolean handSwinging = state.handSwingProgress > 0.02F;
         return new AnimationContext(
@@ -59,6 +64,8 @@ public final class LocalPlayerModelRenderer {
             state.isUsingItem,
             state.isSwimming,
             state.isGliding,
+            jumping,
+            falling,
             config.allowAnimations
         );
     }
