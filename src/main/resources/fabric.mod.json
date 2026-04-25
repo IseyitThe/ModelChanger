@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "modelchanger",
+  "version": "${version}",
+  "name": "ModelChanger",
+  "description": "",
+  "authors": [],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/modelchanger/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.seyit.modelchanger.ModelChangerClient"
+    ],
+    "main": [
+      "me.seyit.modelchanger.ModelChanger"
+    ],
+    "modmenu": [
+      "me.seyit.modelchanger.config.ModelChangerModMenu"
+    ]
+  },
+  "mixins": [
+    "modelchanger.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": "*",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "modmenu": "*",
+    "cloth-config": "*"
+  }
+}

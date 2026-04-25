@@ -1,0 +1,39 @@
+package me.seyit.modelchanger.render;
+
+import me.seyit.modelchanger.config.ModelChangerConfig;
+import me.seyit.modelchanger.config.ModelTransformConfig;
+import me.seyit.modelchanger.model.ExternalModel;
+import me.seyit.modelchanger.model.ModelRepository;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
+
+public final class LocalPlayerModelRenderer {
+    private final ModelRepository repository;
+    private final ModelChangerConfig config;
+    private final MeshRenderer meshRenderer = new MeshRenderer();
+
+    public LocalPlayerModelRenderer(ModelRepository repository, ModelChangerConfig config) {
+        this.repository = repository;
+        this.config = config;
+    }
+
+    public boolean render(PlayerEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue queue) {
+        if (!config.enabled || state.spectator || !repository.hasModel()) {
+            return false;
+        }
+
+        ExternalModel model = repository.model();
+        ModelTransformConfig transform = config.transform;
+        matrices.push();
+        matrices.translate(transform.offsetX, transform.offsetY, transform.offsetZ);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(transform.rotationX));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(transform.rotationY));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(transform.rotationZ));
+        matrices.scale(transform.scale, transform.scale, transform.scale);
+        meshRenderer.render(model, matrices, queue, state.light);
+        matrices.pop();
+        return true;
+    }
+}
