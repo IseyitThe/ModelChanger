@@ -1,7 +1,7 @@
 package me.seyit.modelchanger.model;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -366,12 +366,12 @@ public final class ExternalModel implements AutoCloseable {
 
     @Override
     public void close() {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client == null) {
             return;
         }
         for (Identifier texture : dynamicTextures) {
-            client.getTextureManager().destroyTexture(texture);
+            client.getTextureManager().release(texture);
         }
     }
 }

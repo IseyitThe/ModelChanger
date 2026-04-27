@@ -2,12 +2,12 @@ package me.seyit.modelchanger.mixin.client;
 
 import me.seyit.modelchanger.render.gui.ModelPreviewGuiElementRenderer;
 import net.minecraft.client.gui.render.GuiRenderer;
-import net.minecraft.client.gui.render.SpecialGuiElementRenderer;
-import net.minecraft.client.gui.render.state.GuiRenderState;
-import net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderState;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.command.RenderDispatcher;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,11 +22,11 @@ import java.util.Map;
 public abstract class GuiRendererMixin {
     @Shadow
     @Final
-    private Map<Class<? extends SpecialGuiElementRenderState>, SpecialGuiElementRenderer<?>> specialElementRenderers;
+    private Map<Class<? extends PictureInPictureRenderState>, PictureInPictureRenderer<?>> pictureInPictureRenderers;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void modelchanger$registerPreviewRenderer(GuiRenderState state, VertexConsumerProvider.Immediate vertexConsumers, OrderedRenderCommandQueue commandQueue, RenderDispatcher dispatcher, List<SpecialGuiElementRenderer<?>> renderers, CallbackInfo ci) {
-        ModelPreviewGuiElementRenderer renderer = new ModelPreviewGuiElementRenderer(vertexConsumers);
-        specialElementRenderers.put(renderer.getElementClass(), renderer);
+    private void modelchanger$registerPreviewRenderer(GuiRenderState state, MultiBufferSource.BufferSource bufferSource, SubmitNodeCollector submitNodeCollector, FeatureRenderDispatcher featureRenderDispatcher, List<PictureInPictureRenderer<?>> renderers, CallbackInfo ci) {
+        ModelPreviewGuiElementRenderer renderer = new ModelPreviewGuiElementRenderer(bufferSource);
+        pictureInPictureRenderers.put(renderer.getRenderStateClass(), renderer);
     }
 }

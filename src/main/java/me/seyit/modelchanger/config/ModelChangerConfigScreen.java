@@ -12,14 +12,14 @@ import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import me.shedaniel.clothconfig2.gui.entries.DropdownBoxEntry;
 import me.shedaniel.clothconfig2.gui.entries.TooltipListEntry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.Selectable;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -40,52 +40,52 @@ public final class ModelChangerConfigScreen {
         }
         ConfigBuilder builder = ConfigBuilder.create()
             .setParentScreen(parent)
-            .setTitle(Text.literal("ModelChanger"))
+            .setTitle(Component.literal("ModelChanger"))
             .setSavingRunnable(() -> {
                 config.save();
                 ModelChangerClient.reloadSelectedModel();
             });
 
         ConfigEntryBuilder entries = builder.entryBuilder();
-        ConfigCategory general = builder.getOrCreateCategory(Text.literal("General"));
+        ConfigCategory general = builder.getOrCreateCategory(Component.literal("General"));
         List<String> models = new ArrayList<>();
         models.add("");
         models.addAll(ModelDirectory.listModels());
         String selected = models.contains(config.selectedModel) ? config.selectedModel : "";
 
         general.addEntry(new FolderPathEntry());
-        general.addEntry(entries.startTextDescription(Text.literal("Put .glb files here, then reopen this screen if the list changed."))
+        general.addEntry(entries.startTextDescription(Component.literal("Put .glb files here, then reopen this screen if the list changed."))
             .setColor(0xA0A0A0)
             .build());
-        general.addEntry(entries.startBooleanToggle(Text.literal("Enabled"), config.enabled)
+        general.addEntry(entries.startBooleanToggle(Component.literal("Enabled"), config.enabled)
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.enabled = value)
             .build());
-        general.addEntry(entries.startBooleanToggle(Text.literal("Replace Players"), config.replacePlayers)
+        general.addEntry(entries.startBooleanToggle(Component.literal("Replace Players"), config.replacePlayers)
             .setDefaultValue(false)
             .setSaveConsumer(value -> config.replacePlayers = value)
             .build());
-        general.addEntry(entries.startIntField(Text.literal("Replace Player Limit"), config.replacePlayerLimit)
+        general.addEntry(entries.startIntField(Component.literal("Replace Player Limit"), config.replacePlayerLimit)
             .setDefaultValue(5)
             .setMin(0)
             .setMax(64)
             .setSaveConsumer(value -> config.replacePlayerLimit = value)
             .build());
-        general.addEntry(entries.startFloatField(Text.literal("Replace Player Range"), config.replacePlayerRange)
+        general.addEntry(entries.startFloatField(Component.literal("Replace Player Range"), config.replacePlayerRange)
             .setDefaultValue(32.0F)
             .setMin(1.0F)
             .setMax(256.0F)
             .setSaveConsumer(value -> config.replacePlayerRange = value)
             .build());
-        general.addEntry(entries.startBooleanToggle(Text.literal("Auto Scale To Player"), config.autoScaleToPlayer)
+        general.addEntry(entries.startBooleanToggle(Component.literal("Auto Scale To Player"), config.autoScaleToPlayer)
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.autoScaleToPlayer = value)
             .build());
-        general.addEntry(entries.startBooleanToggle(Text.literal("Allow Animations"), config.allowAnimations)
+        general.addEntry(entries.startBooleanToggle(Component.literal("Allow Animations"), config.allowAnimations)
             .setDefaultValue(true)
             .setSaveConsumer(value -> config.allowAnimations = value)
             .build());
-        DropdownBoxEntry<String> modelEntry = entries.startStringDropdownMenu(Text.literal("Model"), selected, ModelChangerConfigScreen::modelName)
+        DropdownBoxEntry<String> modelEntry = entries.startStringDropdownMenu(Component.literal("Model"), selected, ModelChangerConfigScreen::modelName)
             .setSelections(models)
             .setDefaultValue("")
             .setSaveConsumer(value -> config.selectedModel = value == null ? "" : value)
@@ -93,33 +93,33 @@ public final class ModelChangerConfigScreen {
         general.addEntry(modelEntry);
         general.addEntry(new ModelPreviewEntry(config, modelEntry));
 
-        ConfigCategory transformCategory = builder.getOrCreateCategory(Text.literal("Transform"));
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Scale"), transform.scale)
+        ConfigCategory transformCategory = builder.getOrCreateCategory(Component.literal("Transform"));
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Scale"), transform.scale)
             .setDefaultValue(1.0F)
             .setMin(0.001F)
             .setSaveConsumer(value -> transform.scale = value)
             .build());
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Offset X"), transform.offsetX)
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Offset X"), transform.offsetX)
             .setDefaultValue(0.0F)
             .setSaveConsumer(value -> transform.offsetX = value)
             .build());
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Offset Y"), transform.offsetY)
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Offset Y"), transform.offsetY)
             .setDefaultValue(0.0F)
             .setSaveConsumer(value -> transform.offsetY = value)
             .build());
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Offset Z"), transform.offsetZ)
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Offset Z"), transform.offsetZ)
             .setDefaultValue(0.0F)
             .setSaveConsumer(value -> transform.offsetZ = value)
             .build());
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Rotation X"), transform.rotationX)
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Rotation X"), transform.rotationX)
             .setDefaultValue(0.0F)
             .setSaveConsumer(value -> transform.rotationX = value)
             .build());
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Rotation Y"), transform.rotationY)
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Rotation Y"), transform.rotationY)
             .setDefaultValue(180.0F)
             .setSaveConsumer(value -> transform.rotationY = value)
             .build());
-        transformCategory.addEntry(entries.startFloatField(Text.literal("Rotation Z"), transform.rotationZ)
+        transformCategory.addEntry(entries.startFloatField(Component.literal("Rotation Z"), transform.rotationZ)
             .setDefaultValue(0.0F)
             .setSaveConsumer(value -> transform.rotationZ = value)
             .build());
@@ -127,33 +127,33 @@ public final class ModelChangerConfigScreen {
         return builder.build();
     }
 
-    private static Text modelName(String value) {
-        return value == null || value.isBlank() ? Text.literal("No model selected") : Text.literal(value);
+    private static Component modelName(String value) {
+        return value == null || value.isBlank() ? Component.literal("No model selected") : Component.literal(value);
     }
 
     private static final class FolderPathEntry extends TooltipListEntry<Object> {
         private static final int BUTTON_WIDTH = 100;
         private static final int BUTTON_HEIGHT = 20;
-        private final ButtonWidget openButton = ButtonWidget.builder(Text.literal("Open Folder"), button -> Util.getOperatingSystem().open(ModelDirectory.path()))
+        private final Button openButton = Button.builder(Component.literal("Open Folder"), button -> Util.getPlatform().openPath(ModelDirectory.path()))
             .size(BUTTON_WIDTH, BUTTON_HEIGHT)
             .build();
 
         private FolderPathEntry() {
-            super(Text.literal("Folder"), Optional::empty);
+            super(Component.literal("Folder"), Optional::empty);
         }
 
         @Override
-        public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+            Font textRenderer = Minecraft.getInstance().font;
             int buttonX = x + entryWidth - BUTTON_WIDTH;
             int buttonY = y + (entryHeight - BUTTON_HEIGHT) / 2;
-            int textY = y + (entryHeight - textRenderer.fontHeight) / 2;
+            int textY = y + (entryHeight - textRenderer.lineHeight) / 2;
             int textWidth = Math.max(0, entryWidth - BUTTON_WIDTH - 10);
             String label = shortenText(textRenderer, "Models Folder: " + ModelDirectory.path(), textWidth);
 
-            context.drawTextWithShadow(textRenderer, label, x, textY, 0xFFFFFF);
-            openButton.setDimensionsAndPosition(BUTTON_WIDTH, BUTTON_HEIGHT, buttonX, buttonY);
-            openButton.render(context, mouseX, mouseY, tickDelta);
+            context.text(textRenderer, label, x, textY, 0xFFFFFF, true);
+            openButton.setRectangle(buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+            openButton.extractRenderState(context, mouseX, mouseY, tickDelta);
         }
 
         @Override
@@ -172,12 +172,12 @@ public final class ModelChangerConfigScreen {
         }
 
         @Override
-        public List<? extends Element> children() {
+        public List<? extends GuiEventListener> children() {
             return List.of(openButton);
         }
 
         @Override
-        public List<? extends Selectable> narratables() {
+        public List<? extends NarratableEntry> narratables() {
             return List.of(openButton);
         }
 
@@ -190,23 +190,23 @@ public final class ModelChangerConfigScreen {
         private String loadedSelection;
 
         private ModelPreviewEntry(ModelChangerConfig config, DropdownBoxEntry<String> modelEntry) {
-            super(Text.literal("Preview"), Optional::empty);
+            super(Component.literal("Preview"), Optional::empty);
             this.config = config;
             this.modelEntry = modelEntry;
             this.loadedSelection = config.selectedModel;
         }
 
         @Override
-        public void render(DrawContext context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
-            TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+            Font textRenderer = Minecraft.getInstance().font;
             int titleY = y + 4;
             int panelY = y + 18;
             int panelHeight = entryHeight - 22;
             int panelBottom = panelY + panelHeight;
 
-            context.drawTextWithShadow(textRenderer, "Selected Model Preview", x, titleY, 0xFFFFFF);
+            context.text(textRenderer, "Selected Model Preview", x, titleY, 0xFFFFFF, true);
             context.fill(x, panelY, x + entryWidth, panelBottom, 0x66000000);
-            context.drawStrokedRectangle(x, panelY, entryWidth, panelHeight, 0x80FFFFFF);
+            context.outline(x, panelY, entryWidth, panelHeight, 0x80FFFFFF);
 
             if (!config.enabled) {
                 drawCentered(context, textRenderer, "Enable the mod to preview the model.", x, panelY, entryWidth, panelHeight);
@@ -233,7 +233,7 @@ public final class ModelChangerConfigScreen {
             float rotation = (System.currentTimeMillis() % 10000L) * 0.036F;
             AnimationContext animationContext = new AnimationContext((System.currentTimeMillis() % 1000000L) / 50.0F, 0.0F, false, false, false, false, false, false, false, false, config.allowAnimations);
 
-            ((DrawContextAccessor) context).modelchanger$getState().addSpecialElement(new ModelPreviewGuiElementRenderState(model, animationContext, rotation, previewX, previewY, previewX + previewSize, previewY + previewSize, scale, null));
+            ((DrawContextAccessor) context).modelchanger$getState().addPicturesInPictureState(new ModelPreviewGuiElementRenderState(model, animationContext, rotation, previewX, previewY, previewX + previewSize, previewY + previewSize, scale, null));
         }
 
         @Override
@@ -252,17 +252,17 @@ public final class ModelChangerConfigScreen {
         }
 
         @Override
-        public List<? extends Element> children() {
+        public List<? extends GuiEventListener> children() {
             return List.of();
         }
 
         @Override
-        public List<? extends Selectable> narratables() {
+        public List<? extends NarratableEntry> narratables() {
             return List.of();
         }
 
-        private static void drawCentered(DrawContext context, TextRenderer textRenderer, String text, int x, int y, int width, int height) {
-            context.drawCenteredTextWithShadow(textRenderer, text, x + width / 2, y + (height - textRenderer.fontHeight) / 2, 0xA0A0A0);
+        private static void drawCentered(GuiGraphicsExtractor context, Font textRenderer, String text, int x, int y, int width, int height) {
+            context.centeredText(textRenderer, text, x + width / 2, y + (height - textRenderer.lineHeight) / 2, 0xA0A0A0);
         }
 
         private String selectedModel() {
@@ -291,11 +291,11 @@ public final class ModelChangerConfigScreen {
         }
     }
 
-    private static String shortenText(TextRenderer textRenderer, String value, int width) {
-        if (textRenderer.getWidth(value) <= width) {
+    private static String shortenText(Font textRenderer, String value, int width) {
+        if (textRenderer.width(value) <= width) {
             return value;
         }
         String suffix = "...";
-        return textRenderer.trimToWidth(value, Math.max(0, width - textRenderer.getWidth(suffix))) + suffix;
+        return textRenderer.plainSubstrByWidth(value, Math.max(0, width - textRenderer.width(suffix))) + suffix;
     }
 }

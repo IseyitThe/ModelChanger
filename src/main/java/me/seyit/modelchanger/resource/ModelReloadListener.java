@@ -3,8 +3,8 @@ package me.seyit.modelchanger.resource;
 import me.seyit.modelchanger.ModelChanger;
 import me.seyit.modelchanger.ModelChangerClient;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 public final class ModelReloadListener implements SimpleSynchronousResourceReloadListener {
     @Override
@@ -13,7 +13,7 @@ public final class ModelReloadListener implements SimpleSynchronousResourceReloa
     }
 
     @Override
-    public void reload(ResourceManager manager) {
+    public void onResourceManagerReload(ResourceManager manager) {
         ModelChangerClient.reload();
     }
 }

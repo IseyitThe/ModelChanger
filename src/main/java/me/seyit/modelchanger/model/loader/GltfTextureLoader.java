@@ -2,11 +2,11 @@ package me.seyit.modelchanger.model.loader;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.texture.TextureManager;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -45,17 +45,17 @@ public final class GltfTextureLoader {
 
         JsonArray textures = root.getAsJsonArray("textures");
         if (textures == null) {
-            return TextureManager.MISSING_IDENTIFIER;
+            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
         }
 
         int textureIndex = textureInfo.get("index").getAsInt();
         if (textureIndex < 0 || textureIndex >= textures.size()) {
-            return TextureManager.MISSING_IDENTIFIER;
+            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
         }
 
         JsonObject texture = textures.get(textureIndex).getAsJsonObject();
         if (!texture.has("source")) {
-            return TextureManager.MISSING_IDENTIFIER;
+            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
         }
 
         return image(texture.get("source").getAsInt(), dynamicTextures);
@@ -66,11 +66,11 @@ public final class GltfTextureLoader {
             return whiteTexture;
         }
 
-        whiteTexture = Identifier.of(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/white");
+        whiteTexture = Identifier.fromNamespaceAndPath(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/white");
         NativeImage image = new NativeImage(1, 1, false);
-        image.setColorArgb(0, 0, 0xFFFFFFFF);
-        NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> whiteTexture.toString(), image);
-        MinecraftClient.getInstance().getTextureManager().registerTexture(whiteTexture, texture);
+        image.setPixel(0, 0, 0xFFFFFFFF);
+        DynamicTexture texture = new DynamicTexture(() -> whiteTexture.toString(), image);
+        Minecraft.getInstance().getTextureManager().register(whiteTexture, texture);
         texture.upload();
         dynamicTextures.add(whiteTexture);
         return whiteTexture;
@@ -84,7 +84,7 @@ public final class GltfTextureLoader {
 
         JsonArray images = root.getAsJsonArray("images");
         if (images == null || imageIndex < 0 || imageIndex >= images.size()) {
-            return TextureManager.MISSING_IDENTIFIER;
+            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
         }
 
         JsonObject image = images.get(imageIndex).getAsJsonObject();
@@ -102,7 +102,7 @@ public final class GltfTextureLoader {
                 identifier = resolveExternalUri(imageIndex, uri, dynamicTextures);
             }
         } else {
-            identifier = TextureManager.MISSING_IDENTIFIER;
+            identifier = TextureManager.INTENTIONAL_MISSING_TEXTURE;
         }
 
         imageCache.put(imageIndex, identifier);
@@ -110,13 +110,13 @@ public final class GltfTextureLoader {
     }
 
     private Identifier registerDynamicTexture(int imageIndex, byte[] data) throws IOException {
-        Identifier identifier = Identifier.of(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/" + imageIndex);
+        Identifier identifier = Identifier.fromNamespaceAndPath(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/" + imageIndex);
         NativeImage image = readImage(data);
         if (forceOpaqueTextures) {
             makeOpaque(image);
         }
-        NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> identifier.toString(), image);
-        MinecraftClient.getInstance().getTextureManager().registerTexture(identifier, texture);
+        DynamicTexture texture = new DynamicTexture(() -> identifier.toString(), image);
+        Minecraft.getInstance().getTextureManager().register(identifier, texture);
         texture.upload();
         return identifier;
     }
@@ -134,7 +134,7 @@ public final class GltfTextureLoader {
                 NativeImage image = new NativeImage(bufferedImage.getWidth(), bufferedImage.getHeight(), false);
                 for (int y = 0; y < bufferedImage.getHeight(); y++) {
                     for (int x = 0; x < bufferedImage.getWidth(); x++) {
-                        image.setColorArgb(x, y, bufferedImage.getRGB(x, y));
+                        image.setPixel(x, y, bufferedImage.getRGB(x, y));
                     }
                 }
                 return image;
@@ -145,7 +145,7 @@ public final class GltfTextureLoader {
     private void makeOpaque(NativeImage image) {
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
-                image.setColorArgb(x, y, image.getColorArgb(x, y) | 0xFF000000);
+                image.setPixel(x, y, image.getPixel(x, y) | 0xFF000000);
             }
         }
     }
@@ -201,7 +201,7 @@ public final class GltfTextureLoader {
         String basePath = modelId.getPath();
         int slash = basePath.lastIndexOf('/');
         String prefix = slash >= 0 ? basePath.substring(0, slash + 1) : "";
-        return Identifier.of(modelId.getNamespace(), normalizePath(prefix + uri));
+        return Identifier.fromNamespaceAndPath(modelId.getNamespace(), normalizePath(prefix + uri));
     }
 
     private static String normalizePath(String path) {

@@ -7,7 +7,7 @@ import me.seyit.modelchanger.render.LocalPlayerModelRenderer;
 import me.seyit.modelchanger.resource.ModelReloadListener;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.minecraft.resource.ResourceType;
+import net.minecraft.server.packs.PackType;
 
 public final class ModelChangerClient implements ClientModInitializer {
     private static ModelChangerConfig config;
@@ -20,7 +20,7 @@ public final class ModelChangerClient implements ClientModInitializer {
         config = ModelChangerConfig.load();
         repository = new ModelRepository();
         renderer = new LocalPlayerModelRenderer(repository, config);
-        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new ModelReloadListener());
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new ModelReloadListener());
     }
 
     public static void reload() {

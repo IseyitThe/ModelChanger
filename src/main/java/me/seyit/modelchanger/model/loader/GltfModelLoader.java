@@ -12,8 +12,8 @@ import me.seyit.modelchanger.model.MeshPart;
 import me.seyit.modelchanger.model.ModelAnimation;
 import me.seyit.modelchanger.model.ModelNode;
 import me.seyit.modelchanger.model.ModelSkin;
-import net.minecraft.client.texture.TextureManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -356,17 +356,17 @@ public final class GltfModelLoader {
         for (JsonElement element : primitives) {
             JsonObject primitive = element.getAsJsonObject();
             int mode = getInt(primitive, "mode", 4);
-            if (mode != 4) {
+            if (mode < 4 || mode > 6) {
                 continue;
             }
-            MeshPart part = loadPrimitive(root, binaryBuffer, primitive, nodeIndex, skinIndex, transform, materials);
+            MeshPart part = loadPrimitive(root, binaryBuffer, primitive, mode, nodeIndex, skinIndex, transform, materials);
             if (part.vertexCount() > 0) {
                 parts.add(part);
             }
         }
     }
 
-    private MeshPart loadPrimitive(JsonObject root, ByteBuffer binaryBuffer, JsonObject primitive, int nodeIndex, int skinIndex, Matrix4f transform, List<Material> materials) throws IOException {
+    private MeshPart loadPrimitive(JsonObject root, ByteBuffer binaryBuffer, JsonObject primitive, int mode, int nodeIndex, int skinIndex, Matrix4f transform, List<Material> materials) throws IOException {
         JsonObject attributes = primitive.getAsJsonObject("attributes");
         if (attributes == null || !attributes.has("POSITION")) {
             throw new IOException("GLB mesh primitive is missing POSITION attribute");
@@ -378,11 +378,8 @@ public final class GltfModelLoader {
         AccessorReader joints = attributes.has("JOINTS_0") ? new AccessorReader(root, binaryBuffer, attributes.get("JOINTS_0").getAsInt()) : null;
         AccessorReader weights = attributes.has("WEIGHTS_0") ? new AccessorReader(root, binaryBuffer, attributes.get("WEIGHTS_0").getAsInt()) : null;
         AccessorReader indices = primitive.has("indices") ? new AccessorReader(root, binaryBuffer, primitive.get("indices").getAsInt()) : null;
-        int count = indices == null ? positions.count() : indices.count();
-
-        if (count % 3 != 0) {
-            throw new IOException("GLB triangle primitive has invalid vertex count: " + count);
-        }
+        int[] sources = readTriangleSources(indices, positions.count(), mode);
+        int count = sources.length;
 
         float[] positionArray = new float[count * 3];
         float[] normalArray = new float[count * 3];
@@ -391,7 +388,10 @@ public final class GltfModelLoader {
         float[] weightArray = weights == null ? new float[0] : new float[count * 4];
 
         for (int vertex = 0; vertex < count; vertex++) {
-            int source = indices == null ? vertex : indices.readIndex(vertex);
+            int source = sources[vertex];
+            if (source < 0 || source >= positions.count()) {
+                throw new IOException("GLB primitive index out of bounds: " + source);
+            }
             int positionOffset = vertex * 3;
             int uvOffset = vertex * 2;
             Vector3f position = new Vector3f(positions.readFloat(source, 0), positions.readFloat(source, 1), positions.readFloat(source, 2));
@@ -435,6 +435,53 @@ public final class GltfModelLoader {
         int materialIndex = getInt(primitive, "material", -1);
         Material material = materialIndex >= 0 && materialIndex < materials.size() ? materials.get(materialIndex) : Material.DEFAULT;
         return new MeshPart(positionArray, normalArray, uvArray, jointArray, weightArray, nodeIndex, skinIndex, new Matrix4f(transform), material);
+    }
+
+    private int[] readTriangleSources(AccessorReader indices, int vertexCount, int mode) throws IOException {
+        int sourceCount = indices == null ? vertexCount : indices.count();
+        if (sourceCount < 3) {
+            return new int[0];
+        }
+
+        int[] sourceIndices = new int[sourceCount];
+        for (int i = 0; i < sourceCount; i++) {
+            sourceIndices[i] = indices == null ? i : indices.readIndex(i);
+        }
+
+        return switch (mode) {
+            case 4 -> {
+                if (sourceCount % 3 != 0) {
+                    throw new IOException("GLB triangle primitive has invalid vertex count: " + sourceCount);
+                }
+                yield sourceIndices;
+            }
+            case 5 -> {
+                int[] triangles = new int[(sourceCount - 2) * 3];
+                for (int i = 0; i < sourceCount - 2; i++) {
+                    int offset = i * 3;
+                    if ((i & 1) == 0) {
+                        triangles[offset] = sourceIndices[i];
+                        triangles[offset + 1] = sourceIndices[i + 1];
+                    } else {
+                        triangles[offset] = sourceIndices[i + 1];
+                        triangles[offset + 1] = sourceIndices[i];
+                    }
+                    triangles[offset + 2] = sourceIndices[i + 2];
+                }
+                yield triangles;
+            }
+            case 6 -> {
+                int[] triangles = new int[(sourceCount - 2) * 3];
+                for (int i = 0; i < sourceCount - 2; i++) {
+                    int offset = i * 3;
+                    triangles[offset] = sourceIndices[0];
+                    triangles[offset + 1] = sourceIndices[i + 1];
+                    triangles[offset + 2] = sourceIndices[i + 2];
+                }
+                yield triangles;
+            }
+            default -> throw new IOException("Unsupported GLB primitive mode: " + mode);
+        };
     }
 
     private Matrix4f readNodeMatrix(JsonObject node) {

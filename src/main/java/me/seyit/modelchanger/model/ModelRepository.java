@@ -3,7 +3,7 @@ package me.seyit.modelchanger.model;
 import me.seyit.modelchanger.ModelChanger;
 import me.seyit.modelchanger.config.ModelChangerConfig;
 import me.seyit.modelchanger.model.loader.GltfModelLoader;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +29,7 @@ public final class ModelRepository {
         }
 
         Path path = selectedModelPath.get();
-        Identifier modelId = Identifier.of(ModelChanger.MOD_ID, "local/" + sanitize(path.getFileName().toString()));
+        Identifier modelId = Identifier.fromNamespaceAndPath(ModelChanger.MOD_ID, "local/" + sanitize(path.getFileName().toString()));
         try {
             model = new GltfModelLoader().load(modelId, Files.readAllBytes(path), path.getParent(), true, true);
             ModelChanger.LOGGER.info("Loaded local player model: {}", path);
