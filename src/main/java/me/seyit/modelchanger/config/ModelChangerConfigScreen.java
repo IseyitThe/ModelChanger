@@ -62,17 +62,17 @@ public final class ModelChangerConfigScreen {
             .setSaveConsumer(value -> config.enabled = value)
             .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Replace Players"), config.replacePlayers)
-            .setDefaultValue(false)
+            .setDefaultValue(true)
             .setSaveConsumer(value -> config.replacePlayers = value)
             .build());
         general.addEntry(entries.startIntField(Text.literal("Replace Player Limit"), config.replacePlayerLimit)
-            .setDefaultValue(5)
+            .setDefaultValue(3)
             .setMin(0)
             .setMax(64)
             .setSaveConsumer(value -> config.replacePlayerLimit = value)
             .build());
         general.addEntry(entries.startFloatField(Text.literal("Replace Player Range"), config.replacePlayerRange)
-            .setDefaultValue(32.0F)
+            .setDefaultValue(16.0F)
             .setMin(1.0F)
             .setMax(256.0F)
             .setSaveConsumer(value -> config.replacePlayerRange = value)
@@ -88,6 +88,7 @@ public final class ModelChangerConfigScreen {
         DropdownBoxEntry<String> modelEntry = entries.startStringDropdownMenu(Text.literal("Model"), selected, ModelChangerConfigScreen::modelName)
             .setSelections(models)
             .setDefaultValue("")
+            .setSuggestionMode(false)
             .setSaveConsumer(value -> config.selectedModel = value == null ? "" : value)
             .build();
         general.addEntry(modelEntry);
