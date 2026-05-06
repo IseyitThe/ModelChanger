@@ -2,13 +2,18 @@
   "schemaVersion": 1,
   "id": "modelchanger",
   "version": "${version}",
-  "name": "ModelChanger",
-  "description": "",
-  "authors": [],
-  "contact": {},
+  "name": "Model Changer",
+  "description": "Mod that allows you to change player models to any 3D model with GLB Format. Animations are supported as well.",
+  "authors": [
+    "Seyit"
+  ],
+  "contact": {
+    "sources": "https://github.com/IseyitThe/ModelChanger"
+  },
   "license": "All-Rights-Reserved",
   "icon": "assets/modelchanger/icon.png",
   "environment": "client",
+  "accessWidener": "modelchanger.accesswidener",
   "entrypoints": {
     "client": [
       "me.seyit.modelchanger.ModelChangerClient"
@@ -23,11 +28,10 @@
   "mixins": [
     "modelchanger.mixins.json"
   ],
-  "accessWidener": "modelchanger.accesswidener",
   "depends": {
     "fabricloader": "*",
     "fabric-api": "*",
-    "minecraft": "${minecraft_version}",
+    "minecraft": ">=1.21",
     "modmenu": "*",
     "cloth-config": "*"
   }

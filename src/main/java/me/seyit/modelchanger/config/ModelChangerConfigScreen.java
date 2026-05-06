@@ -38,12 +38,12 @@ public final class ModelChangerConfigScreen {
             ModelChangerClient.reloadSelectedModel();
         }
         ConfigBuilder builder = ConfigBuilder.create()
-            .setParentScreen(parent)
-            .setTitle(Text.literal("ModelChanger"))
-            .setSavingRunnable(() -> {
-                config.save();
-                ModelChangerClient.reloadSelectedModel();
-            });
+                .setParentScreen(parent)
+                .setTitle(Text.literal("ModelChanger"))
+                .setSavingRunnable(() -> {
+                    config.save();
+                    ModelChangerClient.reloadSelectedModel();
+                });
 
         ConfigEntryBuilder entries = builder.entryBuilder();
         ConfigCategory general = builder.getOrCreateCategory(Text.literal("General"));
@@ -54,74 +54,75 @@ public final class ModelChangerConfigScreen {
 
         general.addEntry(new FolderPathEntry());
         general.addEntry(entries.startTextDescription(Text.literal("Put .glb files here, then reopen this screen if the list changed."))
-            .setColor(0xA0A0A0)
-            .build());
+                .setColor(0xA0A0A0)
+                .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Enabled"), config.enabled)
-            .setDefaultValue(true)
-            .setSaveConsumer(value -> config.enabled = value)
-            .build());
+                .setDefaultValue(true)
+                .setSaveConsumer(value -> config.enabled = value)
+                .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Replace Players"), config.replacePlayers)
-            .setDefaultValue(false)
-            .setSaveConsumer(value -> config.replacePlayers = value)
-            .build());
+                .setDefaultValue(true)
+                .setSaveConsumer(value -> config.replacePlayers = value)
+                .build());
         general.addEntry(entries.startIntField(Text.literal("Replace Player Limit"), config.replacePlayerLimit)
-            .setDefaultValue(5)
-            .setMin(0)
-            .setMax(64)
-            .setSaveConsumer(value -> config.replacePlayerLimit = value)
-            .build());
+                .setDefaultValue(3)
+                .setMin(0)
+                .setMax(64)
+                .setSaveConsumer(value -> config.replacePlayerLimit = value)
+                .build());
         general.addEntry(entries.startFloatField(Text.literal("Replace Player Range"), config.replacePlayerRange)
-            .setDefaultValue(32.0F)
-            .setMin(1.0F)
-            .setMax(256.0F)
-            .setSaveConsumer(value -> config.replacePlayerRange = value)
-            .build());
+                .setDefaultValue(16.0F)
+                .setMin(1.0F)
+                .setMax(256.0F)
+                .setSaveConsumer(value -> config.replacePlayerRange = value)
+                .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Auto Scale To Player"), config.autoScaleToPlayer)
-            .setDefaultValue(true)
-            .setSaveConsumer(value -> config.autoScaleToPlayer = value)
-            .build());
+                .setDefaultValue(true)
+                .setSaveConsumer(value -> config.autoScaleToPlayer = value)
+                .build());
         general.addEntry(entries.startBooleanToggle(Text.literal("Allow Animations"), config.allowAnimations)
-            .setDefaultValue(true)
-            .setSaveConsumer(value -> config.allowAnimations = value)
-            .build());
+                .setDefaultValue(true)
+                .setSaveConsumer(value -> config.allowAnimations = value)
+                .build());
         DropdownBoxEntry<String> modelEntry = entries.startStringDropdownMenu(Text.literal("Model"), selected, ModelChangerConfigScreen::modelName)
-            .setSelections(models)
-            .setDefaultValue("")
-            .setSaveConsumer(value -> config.selectedModel = value == null ? "" : value)
-            .build();
+                .setSelections(models)
+                .setDefaultValue("")
+                .setSuggestionMode(false)
+                .setSaveConsumer(value -> config.selectedModel = value == null ? "" : value)
+                .build();
         general.addEntry(modelEntry);
         general.addEntry(new ModelPreviewEntry(config, modelEntry));
 
         ConfigCategory transformCategory = builder.getOrCreateCategory(Text.literal("Transform"));
         transformCategory.addEntry(entries.startFloatField(Text.literal("Scale"), transform.scale)
-            .setDefaultValue(1.0F)
-            .setMin(0.001F)
-            .setSaveConsumer(value -> transform.scale = value)
-            .build());
+                .setDefaultValue(1.0F)
+                .setMin(0.001F)
+                .setSaveConsumer(value -> transform.scale = value)
+                .build());
         transformCategory.addEntry(entries.startFloatField(Text.literal("Offset X"), transform.offsetX)
-            .setDefaultValue(0.0F)
-            .setSaveConsumer(value -> transform.offsetX = value)
-            .build());
+                .setDefaultValue(0.0F)
+                .setSaveConsumer(value -> transform.offsetX = value)
+                .build());
         transformCategory.addEntry(entries.startFloatField(Text.literal("Offset Y"), transform.offsetY)
-            .setDefaultValue(0.0F)
-            .setSaveConsumer(value -> transform.offsetY = value)
-            .build());
+                .setDefaultValue(0.0F)
+                .setSaveConsumer(value -> transform.offsetY = value)
+                .build());
         transformCategory.addEntry(entries.startFloatField(Text.literal("Offset Z"), transform.offsetZ)
-            .setDefaultValue(0.0F)
-            .setSaveConsumer(value -> transform.offsetZ = value)
-            .build());
+                .setDefaultValue(0.0F)
+                .setSaveConsumer(value -> transform.offsetZ = value)
+                .build());
         transformCategory.addEntry(entries.startFloatField(Text.literal("Rotation X"), transform.rotationX)
-            .setDefaultValue(0.0F)
-            .setSaveConsumer(value -> transform.rotationX = value)
-            .build());
+                .setDefaultValue(0.0F)
+                .setSaveConsumer(value -> transform.rotationX = value)
+                .build());
         transformCategory.addEntry(entries.startFloatField(Text.literal("Rotation Y"), transform.rotationY)
-            .setDefaultValue(180.0F)
-            .setSaveConsumer(value -> transform.rotationY = value)
-            .build());
+                .setDefaultValue(180.0F)
+                .setSaveConsumer(value -> transform.rotationY = value)
+                .build());
         transformCategory.addEntry(entries.startFloatField(Text.literal("Rotation Z"), transform.rotationZ)
-            .setDefaultValue(0.0F)
-            .setSaveConsumer(value -> transform.rotationZ = value)
-            .build());
+                .setDefaultValue(0.0F)
+                .setSaveConsumer(value -> transform.rotationZ = value)
+                .build());
 
         return builder.build();
     }
