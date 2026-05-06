@@ -88,6 +88,7 @@ public final class ModelChangerConfigScreen {
         DropdownBoxEntry<String> modelEntry = entries.startStringDropdownMenu(Component.literal("Model"), selected, ModelChangerConfigScreen::modelName)
             .setSelections(models)
             .setDefaultValue("")
+            .setSuggestionMode(false)
             .setSaveConsumer(value -> config.selectedModel = value == null ? "" : value)
             .build();
         general.addEntry(modelEntry);
@@ -152,7 +153,7 @@ public final class ModelChangerConfigScreen {
             String label = shortenText(textRenderer, "Models Folder: " + ModelDirectory.path(), textWidth);
 
             context.text(textRenderer, label, x, textY, 0xFFFFFF, true);
-            openButton.setRectangle(buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+            openButton.setRectangle(BUTTON_WIDTH, BUTTON_HEIGHT, buttonX, buttonY);
             openButton.extractRenderState(context, mouseX, mouseY, tickDelta);
         }
 
