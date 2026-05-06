@@ -16,7 +16,7 @@ public final class ModelChangerClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ModelDirectory.ensure();
+        ModelDirectory.installBundledModels();
         config = ModelChangerConfig.load();
         repository = new ModelRepository();
         renderer = new LocalPlayerModelRenderer(repository, config);
