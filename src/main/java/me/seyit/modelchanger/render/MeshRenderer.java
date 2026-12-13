@@ -7,7 +7,6 @@ import me.seyit.modelchanger.model.ExternalModel;
 import me.seyit.modelchanger.model.Material;
 import me.seyit.modelchanger.model.MeshPart;
 import me.seyit.modelchanger.model.ModelPose;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
@@ -18,14 +17,6 @@ public final class MeshRenderer {
         ModelPose pose = model.pose(animationContext);
         for (MeshPart part : model.parts()) {
             queue.submitCustomGeometry(matrices, RenderMaterialResolver.layer(part.material()), (entry, consumer) -> drawPart(entry, consumer, part, pose, light));
-        }
-    }
-
-    public void renderImmediate(ExternalModel model, PoseStack matrices, MultiBufferSource vertexConsumers, int light, AnimationContext animationContext) {
-        ModelPose pose = model.pose(animationContext);
-        PoseStack.Pose entry = matrices.last();
-        for (MeshPart part : model.parts()) {
-            drawPart(entry, vertexConsumers.getBuffer(RenderMaterialResolver.layer(part.material())), part, pose, light);
         }
     }
 

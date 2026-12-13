@@ -7,14 +7,14 @@ import me.seyit.modelchanger.model.ModelBounds;
 import me.seyit.modelchanger.render.MeshRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 
 public final class ModelPreviewGuiElementRenderer extends PictureInPictureRenderer<ModelPreviewGuiElementRenderState> {
     private static final int FULL_BRIGHT = 15728880;
     private final MeshRenderer meshRenderer = new MeshRenderer();
 
-    public ModelPreviewGuiElementRenderer(MultiBufferSource.BufferSource bufferSource) {
-        super(bufferSource);
+    public ModelPreviewGuiElementRenderer() {
+        super();
     }
 
     @Override
@@ -23,14 +23,14 @@ public final class ModelPreviewGuiElementRenderer extends PictureInPictureRender
     }
 
     @Override
-    protected void renderToTexture(ModelPreviewGuiElementRenderState state, PoseStack matrices) {
-        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+    protected void renderToTexture(ModelPreviewGuiElementRenderState state, PoseStack matrices, SubmitNodeCollector submitNodeCollector) {
+        Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
         ModelBounds bounds = state.model().bounds();
         matrices.scale(1.0F, -1.0F, 1.0F);
         matrices.mulPose(Axis.XP.rotationDegrees(12.0F));
         matrices.mulPose(Axis.YP.rotationDegrees(state.rotationDegrees()));
         matrices.translate(-bounds.centerX(), -((bounds.minY() + bounds.maxY()) * 0.5F), -bounds.centerZ());
-        meshRenderer.renderImmediate(state.model(), matrices, bufferSource, FULL_BRIGHT, state.animationContext());
+        meshRenderer.render(state.model(), matrices, submitNodeCollector, FULL_BRIGHT, state.animationContext());
     }
 
     @Override
