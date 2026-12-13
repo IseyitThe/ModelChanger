@@ -42,9 +42,9 @@ public final class LocalPlayerModelRenderer {
         ModelTransformConfig transform = config.transform;
         matrices.pushPose();
         matrices.translate(transform.offsetX, transform.offsetY, transform.offsetZ);
-        matrices.mulPose(Axis.XP.rotationDegrees(transform.rotationX));
-        matrices.mulPose(Axis.YP.rotationDegrees(transform.rotationY));
-        matrices.mulPose(Axis.ZP.rotationDegrees(transform.rotationZ));
+        matrices.rotateDegrees(Axis.XP, transform.rotationX);
+        matrices.rotateDegrees(Axis.YP, transform.rotationY);
+        matrices.rotateDegrees(Axis.ZP, transform.rotationZ);
         float autoScale = config.autoScaleToPlayer ? model.bounds().scaleToHeight(PLAYER_MODEL_HEIGHT) : 1.0F;
         float scale = transform.scale * autoScale;
         matrices.scale(scale, scale, scale);
@@ -79,7 +79,7 @@ public final class LocalPlayerModelRenderer {
         boolean jumping = airborne && (yVelocity > 0.03D || state.pose == Pose.LONG_JUMPING);
         boolean falling = airborne && !jumping;
         boolean crouching = state.isCrouching;
-        boolean handSwinging = state.attackTime > 0.02F;
+        boolean handSwinging = state.swingAnimation > 0.02F;
         return new AnimationContext(
             state.ageInTicks,
             state.walkAnimationSpeed,

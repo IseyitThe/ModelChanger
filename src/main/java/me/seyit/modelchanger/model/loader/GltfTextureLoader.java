@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
@@ -45,17 +45,17 @@ public final class GltfTextureLoader {
 
         JsonArray textures = root.getAsJsonArray("textures");
         if (textures == null) {
-            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
+            return MissingTextureAtlasSprite.getLocation();
         }
 
         int textureIndex = textureInfo.get("index").getAsInt();
         if (textureIndex < 0 || textureIndex >= textures.size()) {
-            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
+            return MissingTextureAtlasSprite.getLocation();
         }
 
         JsonObject texture = textures.get(textureIndex).getAsJsonObject();
         if (!texture.has("source")) {
-            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
+            return MissingTextureAtlasSprite.getLocation();
         }
 
         return image(texture.get("source").getAsInt(), dynamicTextures);
@@ -84,7 +84,7 @@ public final class GltfTextureLoader {
 
         JsonArray images = root.getAsJsonArray("images");
         if (images == null || imageIndex < 0 || imageIndex >= images.size()) {
-            return TextureManager.INTENTIONAL_MISSING_TEXTURE;
+            return MissingTextureAtlasSprite.getLocation();
         }
 
         JsonObject image = images.get(imageIndex).getAsJsonObject();
@@ -102,7 +102,7 @@ public final class GltfTextureLoader {
                 identifier = resolveExternalUri(imageIndex, uri, dynamicTextures);
             }
         } else {
-            identifier = TextureManager.INTENTIONAL_MISSING_TEXTURE;
+            identifier = MissingTextureAtlasSprite.getLocation();
         }
 
         imageCache.put(imageIndex, identifier);

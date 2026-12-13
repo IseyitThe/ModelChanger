@@ -27,8 +27,8 @@ public final class ModelPreviewGuiElementRenderer extends PictureInPictureRender
         Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
         ModelBounds bounds = state.model().bounds();
         matrices.scale(1.0F, -1.0F, 1.0F);
-        matrices.mulPose(Axis.XP.rotationDegrees(12.0F));
-        matrices.mulPose(Axis.YP.rotationDegrees(state.rotationDegrees()));
+        matrices.rotateDegrees(Axis.XP, 12.0F);
+        matrices.rotateDegrees(Axis.YP, state.rotationDegrees());
         matrices.translate(-bounds.centerX(), -((bounds.minY() + bounds.maxY()) * 0.5F), -bounds.centerZ());
         meshRenderer.render(state.model(), matrices, submitNodeCollector, FULL_BRIGHT, state.animationContext());
     }

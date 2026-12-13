@@ -1,5 +1,6 @@
 package me.seyit.modelchanger.config;
 
+import com.mojang.blaze3d.Blaze3D;
 import me.seyit.modelchanger.ModelChangerClient;
 import me.seyit.modelchanger.mixin.client.DrawContextAccessor;
 import me.seyit.modelchanger.model.AnimationContext;
@@ -20,7 +21,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -135,7 +135,7 @@ public final class ModelChangerConfigScreen {
     private static final class FolderPathEntry extends TooltipListEntry<Object> {
         private static final int BUTTON_WIDTH = 100;
         private static final int BUTTON_HEIGHT = 20;
-        private final Button openButton = Button.builder(Component.literal("Open Folder"), button -> Util.getPlatform().openPath(ModelDirectory.path()))
+        private final Button openButton = Button.builder(Component.literal("Open Folder"), button -> Blaze3D.openPath(ModelDirectory.path()))
             .size(BUTTON_WIDTH, BUTTON_HEIGHT)
             .build();
 
