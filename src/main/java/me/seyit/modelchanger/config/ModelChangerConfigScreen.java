@@ -144,7 +144,7 @@ public final class ModelChangerConfigScreen {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, boolean hovered) {
             Font textRenderer = Minecraft.getInstance().font;
             int buttonX = x + entryWidth - BUTTON_WIDTH;
             int buttonY = y + (entryHeight - BUTTON_HEIGHT) / 2;
@@ -154,7 +154,7 @@ public final class ModelChangerConfigScreen {
 
             context.text(textRenderer, label, x, textY, 0xFFFFFF, true);
             openButton.setRectangle(BUTTON_WIDTH, BUTTON_HEIGHT, buttonX, buttonY);
-            openButton.extractRenderState(context, mouseX, mouseY, tickDelta);
+            openButton.extractRenderState(context);
         }
 
         @Override
@@ -198,7 +198,7 @@ public final class ModelChangerConfigScreen {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, boolean hovered) {
             Font textRenderer = Minecraft.getInstance().font;
             int titleY = y + 4;
             int panelY = y + 18;

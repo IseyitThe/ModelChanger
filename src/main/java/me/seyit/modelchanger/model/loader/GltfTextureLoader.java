@@ -4,8 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
@@ -67,11 +68,11 @@ public final class GltfTextureLoader {
         }
 
         whiteTexture = Identifier.fromNamespaceAndPath(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/white");
-        NativeImage image = new NativeImage(1, 1, false);
-        image.setPixel(0, 0, 0xFFFFFFFF);
-        DynamicTexture texture = new DynamicTexture(() -> whiteTexture.toString(), image);
-        Minecraft.getInstance().getTextureManager().register(whiteTexture, texture);
-        texture.upload();
+        try (NativeImage image = new NativeImage(1, 1, false)) {
+            image.setPixel(0, 0, 0xFFFFFFFF);
+            TextureResources texture = TextureResources.from2dImage(() -> whiteTexture.toString(), image);
+            Minecraft.getInstance().getTextureManager().registerProvider(whiteTexture, new ExternalTextureProvider(texture));
+        }
         dynamicTextures.add(whiteTexture);
         return whiteTexture;
     }
@@ -111,13 +112,13 @@ public final class GltfTextureLoader {
 
     private Identifier registerDynamicTexture(int imageIndex, byte[] data) throws IOException {
         Identifier identifier = Identifier.fromNamespaceAndPath(modelId.getNamespace(), "dynamic/" + sanitize(modelId.getPath()) + "/" + imageIndex);
-        NativeImage image = readImage(data);
-        if (forceOpaqueTextures) {
-            makeOpaque(image);
+        try (NativeImage image = readImage(data)) {
+            if (forceOpaqueTextures) {
+                makeOpaque(image);
+            }
+            TextureResources texture = TextureResources.from2dImage(() -> identifier.toString(), image);
+            Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(texture));
         }
-        DynamicTexture texture = new DynamicTexture(() -> identifier.toString(), image);
-        Minecraft.getInstance().getTextureManager().register(identifier, texture);
-        texture.upload();
         return identifier;
     }
 
